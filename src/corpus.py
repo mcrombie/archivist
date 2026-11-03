@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -6,6 +7,23 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CHUNKS_FILE = BASE_DIR / "output" / "chunks.json"
+
+
+def runtime_manifest_path(data_root: Path | None = None) -> Path:
+    """A self-contained new bundle owns its manifest; legacy installations retain theirs."""
+    root = data_root or Path(os.getenv("ARCHIVIST_DATA_ROOT", str(BASE_DIR))).expanduser()
+    bundled = root / "output" / "corpus_manifest.json"
+    # A new bundle missing its manifest must fail closed, not borrow July identity.
+    if bundled.exists() or (root / "output" / "edition_locators.json").exists():
+        return bundled
+    return BASE_DIR / "fixtures" / "corpus_manifest.json"
+
+
+def runtime_locator_path(data_root: Path) -> Path:
+    bundled = data_root / "output" / "edition_locators.json"
+    if bundled.exists() or (data_root / "output" / "corpus_manifest.json").exists():
+        return bundled
+    return BASE_DIR / "fixtures" / "edition_locators" / "typeset_pdf_0706.json"
 
 
 def load_chunks(path: Path = CHUNKS_FILE) -> list[dict]:

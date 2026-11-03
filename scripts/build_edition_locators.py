@@ -11,7 +11,9 @@ SRC_DIR = BASE_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from edition_locators import EditionLocatorError, build_typeset_pdf_artifact  # noqa: E402
+from edition_locators import (  # noqa: E402
+    EditionLocatorError, build_typeset_pdf_artifact, build_published_pdf_artifact,
+)
 
 
 def extract_pdf_pages(path: Path) -> list[str]:
@@ -28,10 +30,12 @@ def extract_pdf_pages(path: Path) -> list[str]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Build the text-free July 6 typeset-PDF locator artifact from private inputs."
+            "Build text-free edition locators from verified private inputs."
         )
     )
-    parser.add_argument("pdf", type=Path, help="Private July 6 typeset PDF.")
+    parser.add_argument("pdf", type=Path, help="Private authoritative edition PDF.")
+    parser.add_argument("--provenance", type=Path,
+                        help="Published-edition page_provenance.private.json; omit for July.")
     parser.add_argument(
         "--chunks",
         type=Path,
@@ -59,18 +63,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.output.exists():
         parser.error(f"output already exists: {args.output}")
     try:
-        artifact = build_typeset_pdf_artifact(
-            pdf_path=args.pdf,
-            chunks_path=args.chunks,
-            manifest_path=args.manifest,
-            extract_pdf_pages=extract_pdf_pages,
-        )
+        if args.provenance:
+            artifact = build_published_pdf_artifact(
+                pdf_path=args.pdf, chunks_path=args.chunks, manifest_path=args.manifest,
+                provenance_path=args.provenance)
+        else:
+            artifact = build_typeset_pdf_artifact(
+                pdf_path=args.pdf, chunks_path=args.chunks, manifest_path=args.manifest,
+                extract_pdf_pages=extract_pdf_pages)
     except (EditionLocatorError, OSError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(artifact, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     locators = artifact["locators"]
     assert isinstance(locators, list)

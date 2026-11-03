@@ -477,6 +477,7 @@ def build_corpus_manifest(
     chunks_path: Path,
     *,
     source_docx: Path | None = None,
+    source_pdf: Path | None = None,
     title: str | None = None,
     extraction_stats: Mapping[str, int] | None = None,
     ingest_commit: str | None = None,
@@ -520,6 +521,7 @@ def build_corpus_manifest(
         chunks=chunks,
         chunks_bytes=chunks_path.read_bytes(),
         source_docx=Path(source_docx) if source_docx is not None else None,
+        source_pdf=Path(source_pdf) if source_pdf is not None else None,
         title=normalize_heading(derived_title),
         extraction_stats=extraction_stats,
         ingest_commit=ingest_commit,
@@ -925,6 +927,7 @@ def _assemble_manifest(
     embedding_model: str,
     collection_name: str,
     embedded_chunk_count: int,
+    source_pdf: Path | None = None,
 ) -> dict[str, Any]:
     _validate_chunks(chunks, set(manuscript_documents))
     if embedded_chunk_count < 0:
@@ -978,7 +981,18 @@ def _assemble_manifest(
     markdown_source_payload = [
         {"filename": item["filename"], "sha256": item["sha256"]} for item in documents
     ]
-    if source_docx is not None:
+    if source_pdf is not None and source_docx is not None:
+        raise ManuscriptPreparationError("Specify exactly one authoritative source.")
+    if source_pdf is not None:
+        if not source_pdf.is_file():
+            raise ManuscriptPreparationError(f"Source PDF does not exist: {source_pdf}")
+        source = {
+            "kind": "pdf",
+            "filename": source_pdf.name,
+            "sha256": _sha256(source_pdf.read_bytes()),
+            "byte_count": source_pdf.stat().st_size,
+        }
+    elif source_docx is not None:
         if not source_docx.is_file():
             raise ManuscriptPreparationError(f"Source DOCX does not exist: {source_docx}")
         source = {

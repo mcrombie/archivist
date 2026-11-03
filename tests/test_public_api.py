@@ -72,6 +72,7 @@ def ready_config() -> dict[str, object]:
             "name": "Cradle of the Empire",
             "embedded": True,
             "embedded_chunks": 481,
+            "stats": {"searchable_chunks": 481},
         },
         "features": {
             "cost_ledger": False,

@@ -9,6 +9,16 @@ fallback.
 
 ## Prepared architecture
 
+For the staged October 26 published first edition, use the
+[edition-specific preparation and rollback procedure](published_first_edition_update.md).
+The 480-record replacement bundle is verified and ready for separate deployment approval, with
+SHA-256 `522f0e17c8f4f6d2925bfcbb3162a127a4e7b24b7a7eaca30c716a1f89e4d5de`.
+It is not activated: the historical bundle and 481-record identities below remain the prior
+deployment record. New bundles include their matching `output/corpus_manifest.json` and
+`output/edition_locators.json`; the application resolves those together from `ARCHIVIST_DATA_ROOT`
+and falls back to the preserved July fixtures only for legacy bundles. A partial new identity
+fails closed. Do not overwrite the active disk or rebuild the legacy archive for this update.
+
 - Render Hobby workspace
 - one paid Starter web-service instance
 - one 1 GB persistent disk mounted at `/var/data`

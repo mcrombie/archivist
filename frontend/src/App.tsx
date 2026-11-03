@@ -3568,7 +3568,7 @@ function PublicSources({
       <div className="panel-title">
         <h2>Edition references</h2>
         <span>
-          Typeset PDF · {sources.length} {sources.length === 1 ? "source" : "sources"}
+          {sources[0]?.edition.name ?? "Edition references"} · {sources.length} {sources.length === 1 ? "source" : "sources"}
         </span>
       </div>
       <div className="source-stack">

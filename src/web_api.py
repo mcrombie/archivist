@@ -93,6 +93,7 @@ from public_sources import (
 )
 from product_help import is_product_help_question
 from prepared_answers import PREPARED_ANSWER_STATUS, prepared_answer_for
+from corpus import runtime_manifest_path
 from provider_errors import (
     PROVIDER_CREDITS_EXHAUSTED_MESSAGE,
     PROVIDER_CREDITS_EXHAUSTED_STATUS,
@@ -1458,7 +1459,7 @@ def _public_project_config(settings: ExposureSettings) -> dict[str, object]:
     embedded_chunks = int(manifest.get("embedded_chunks") or 0)
     load_locator_index(
         settings.locator_artifact,
-        BASE_DIR / "fixtures" / "corpus_manifest.json",
+        runtime_manifest_path(settings.data_root),
     )
     return {
         "exposure_profile": ExposureProfile.PUBLIC_DEMO.value,
@@ -1665,7 +1666,7 @@ def _run_public_question(
                 candidate.text,
                 list(candidate.source_chunks),
                 locator_path=settings.locator_artifact,
-                manifest_path=BASE_DIR / "fixtures" / "corpus_manifest.json",
+                manifest_path=runtime_manifest_path(settings.data_root),
             )
         except Exception:
             # A broken locator loader or release checker is a deny condition,
@@ -1734,7 +1735,7 @@ def _run_public_question(
                     answer_result.answer,
                     answer_result.final_chunks,
                     locator_path=settings.locator_artifact,
-                    manifest_path=BASE_DIR / "fixtures" / "corpus_manifest.json",
+                    manifest_path=runtime_manifest_path(settings.data_root),
                 )
             else:
                 sources = {"source_schema": PUBLIC_SOURCE_SCHEMA, "sources": []}
@@ -1814,7 +1815,7 @@ def _run_public_question(
                     answer_result.answer,
                     answer_result.final_chunks,
                     locator_path=settings.locator_artifact,
-                    manifest_path=BASE_DIR / "fixtures" / "corpus_manifest.json",
+                    manifest_path=runtime_manifest_path(settings.data_root),
                 )
 
         mode_metadata = _answer_mode_metadata(
@@ -2169,7 +2170,8 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
             if (
                 not isinstance(project, Mapping)
                 or project.get("embedded") is not True
-                or project.get("embedded_chunks") != 481
+                or not project.get("embedded_chunks")
+                or project.get("embedded_chunks") != project.get("stats", {}).get("searchable_chunks")
             ):
                 raise PublicSourceError("private corpus is not ready")
             return {"status": "ready"}
@@ -2188,7 +2190,8 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
         """Expose only the closed, text-free identity of the running candidate."""
 
         try:
-            return public_runtime_identity()
+            return public_runtime_identity(
+                corpus_manifest_path=runtime_manifest_path(settings.data_root))
         except PublicTelemetryIdentityError:
             logger.exception("Public runtime identity check failed")
             raise HTTPException(

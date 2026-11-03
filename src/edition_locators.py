@@ -17,6 +17,9 @@ TYPESET_PDF_EDITION_ID = "typeset_pdf_0706"
 TYPESET_PDF_DISPLAY_NAME = "Typeset PDF (July 6, 2026)"
 TYPESET_PDF_SHA256 = "89d68cdc186432d4d4804fbaff6aac0deb599d351dd016fe250b25f2a4771b3f"
 TYPESET_PDF_PAGE_COUNT = 594
+PUBLISHED_EDITION_ID = "published_first_edition_2026"
+PUBLISHED_DISPLAY_NAME = "Published First Edition (2026)"
+PUBLISHED_PDF_SHA256 = "72e41e8df4c35455419c16b3433d7f21ebf9420d385e7a322efc2b594430ccf4"
 TYPESET_PDF_MANIFEST_SHA256 = (
     "b7ff94315a3f1f28c831e2c3ca62c385567d2b1447c19ff45139d175c3ff3c17"
 )
@@ -353,6 +356,72 @@ def typeset_page_label(physical_page: int) -> str:
     return str(physical_page - 18)
 
 
+def edition_page_label(physical_page: int, edition_id: str) -> str:
+    if edition_id == TYPESET_PDF_EDITION_ID:
+        return typeset_page_label(physical_page)
+    if edition_id != PUBLISHED_EDITION_ID or not 1 <= physical_page <= 630:
+        raise EditionLocatorError("Unknown edition or physical page outside its bounds")
+    return roman_numeral(physical_page) if physical_page < 15 else str(physical_page - 14)
+
+
+def edition_profile(edition_id: str) -> tuple[str, str, int]:
+    """The two independently verified PDF profiles; no inferred edition fallback."""
+    if edition_id == TYPESET_PDF_EDITION_ID:
+        return TYPESET_PDF_DISPLAY_NAME, TYPESET_PDF_SHA256, TYPESET_PDF_PAGE_COUNT
+    if edition_id == PUBLISHED_EDITION_ID:
+        return PUBLISHED_DISPLAY_NAME, PUBLISHED_PDF_SHA256, 630
+    raise EditionLocatorError("Unknown edition profile")
+
+
+def build_published_pdf_artifact(*, pdf_path: Path, chunks_path: Path,
+                                 manifest_path: Path, provenance_path: Path) -> dict[str, object]:
+    """Bind exact paragraph-origin page ranges to the prepared corpus identity."""
+    from pypdf import PdfReader
+
+    if sha256_file(pdf_path) != PUBLISHED_PDF_SHA256:
+        raise EditionLocatorError("Published PDF source hash mismatch")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    chunks = json.loads(chunks_path.read_text(encoding="utf-8"))
+    if (manifest.get("source", {}).get("sha256") != PUBLISHED_PDF_SHA256
+            or provenance.get("source_sha256") != PUBLISHED_PDF_SHA256
+            or sha256_file(chunks_path) != manifest.get("chunks_sha256")
+            or provenance.get("chunks_sha256") != manifest.get("chunks_sha256")):
+        raise EditionLocatorError("Published source/chunk provenance identity mismatch")
+    selected = eligible_chunks(chunks, manifest)
+    origins = provenance.get("chunks", {})
+    if list(origins) != [chunk["chunk_id"] for chunk in selected]:
+        raise EditionLocatorError("Page provenance does not cover the ordered eligible corpus")
+    reader = PdfReader(pdf_path)
+    if len(reader.pages) != 630 or reader.page_labels != [
+            edition_page_label(n, PUBLISHED_EDITION_ID) for n in range(1, 631)]:
+        raise EditionLocatorError("Published PDF page labels disagree with verified profile")
+    records = []
+    for chunk in selected:
+        origin = origins[chunk["chunk_id"]]
+        pages = origin["physical_pages"]
+        if (origin.get("text_sha256") != hashlib.sha256(chunk["text"].encode()).hexdigest()
+                or not pages or pages != sorted(set(pages))
+                or any(not isinstance(n, int) or not 11 <= n <= 509 for n in pages)):
+            raise EditionLocatorError("Invalid chunk page provenance")
+        records.append({
+            "chunk_id": chunk["chunk_id"], "edition_id": PUBLISHED_EDITION_ID,
+            "label_start": reader.page_labels[pages[0] - 1],
+            "label_end": reader.page_labels[pages[-1] - 1],
+            "physical_page_start": pages[0], "physical_page_end": pages[-1],
+            "confidence": "high", "method": "verified_pdf_paragraph_origins_v1",
+            "matched_anchor_count": 0, "sampled_anchor_count": 0, "repeated_anchor_count": 0,
+        })
+    artifact = {"schema": LOCATOR_SCHEMA, "edition": {
+        "edition_id": PUBLISHED_EDITION_ID, "display_name": PUBLISHED_DISPLAY_NAME,
+        "locator_kind": "page", "source_asset_sha256": PUBLISHED_PDF_SHA256,
+        "corpus_manifest_sha256": sha256_file(manifest_path),
+        "mapping_version": "published-pdf-origins-v1", "status": "verified",
+        "physical_page_count": 630}, "locators": records}
+    validate_text_free_artifact(artifact, expected_chunk_ids=list(origins))
+    return artifact
+
+
 def eligible_chunks(
     chunks: Sequence[Mapping[str, object]],
     manifest: Mapping[str, object],
@@ -551,6 +620,10 @@ def validate_text_free_artifact(
     }
     if set(edition) != allowed_edition_fields:
         raise EditionLocatorError("locator edition metadata fields are not allowlisted")
+    edition_id = str(edition.get("edition_id"))
+    _, _, page_count = edition_profile(edition_id)
+    if edition.get("physical_page_count") != page_count:
+        raise EditionLocatorError("locator edition page count is invalid")
     found_ids: list[str] = []
     last_start_by_document: dict[str, int] = {}
     for index, locator in enumerate(locators):
@@ -561,11 +634,13 @@ def validate_text_free_artifact(
         end = locator.get("physical_page_end")
         if not isinstance(chunk_id, str) or not isinstance(start, int) or not isinstance(end, int):
             raise EditionLocatorError(f"locator {index} has invalid identity or page values")
-        if not 1 <= start <= end <= TYPESET_PDF_PAGE_COUNT:
+        if not 1 <= start <= end <= page_count:
             raise EditionLocatorError(f"locator {chunk_id!r} has an invalid page span")
-        if locator.get("label_start") != typeset_page_label(start):
+        if locator.get("edition_id") != edition_id:
+            raise EditionLocatorError("locator belongs to a different edition")
+        if locator.get("label_start") != edition_page_label(start, edition_id):
             raise EditionLocatorError(f"locator {chunk_id!r} has an invalid start label")
-        if locator.get("label_end") != typeset_page_label(end):
+        if locator.get("label_end") != edition_page_label(end, edition_id):
             raise EditionLocatorError(f"locator {chunk_id!r} has an invalid end label")
         document = chunk_id.rsplit("_", 1)[0]
         previous = last_start_by_document.get(document)

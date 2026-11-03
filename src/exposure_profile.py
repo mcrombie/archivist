@@ -8,6 +8,8 @@ from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from pathlib import Path
 
+from corpus import runtime_locator_path
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -88,12 +90,7 @@ class ExposureSettings:
         return cls(
             profile=ExposureProfile.DEVELOPMENT,
             data_root=BASE_DIR,
-            locator_artifact=(
-                BASE_DIR
-                / "fixtures"
-                / "edition_locators"
-                / "typeset_pdf_0706.json"
-            ),
+            locator_artifact=runtime_locator_path(BASE_DIR),
             full_context_enabled=full_context_enabled,
         )
 
@@ -143,13 +140,7 @@ class ExposureSettings:
         return cls(
             profile=ExposureProfile.PUBLIC_DEMO,
             data_root=data_root.resolve(),
-            locator_artifact=(
-                locator_artifact
-                or BASE_DIR
-                / "fixtures"
-                / "edition_locators"
-                / "typeset_pdf_0706.json"
-            ).resolve(),
+            locator_artifact=(locator_artifact or runtime_locator_path(data_root)).resolve(),
             public_monthly_budget_usd=budget,
             public_requests_per_minute=requests_per_minute,
             public_global_requests_per_minute=global_requests_per_minute,
@@ -188,10 +179,7 @@ class ExposureSettings:
         locator = (
             Path(raw_locator).expanduser()
             if raw_locator
-            else BASE_DIR
-            / "fixtures"
-            / "edition_locators"
-            / "typeset_pdf_0706.json"
+            else runtime_locator_path(data_root)
         )
         full_context_enabled = _boolean(env, "ARCHIVIST_FULL_CONTEXT_ENABLED")
         if profile is ExposureProfile.DEVELOPMENT:

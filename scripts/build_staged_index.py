@@ -749,6 +749,7 @@ def build_staged_index(
     openai_client: object | None = None,
     chroma_client_factory: ChromaClientFactory | None = None,
     usage_ledger: object | None = None,
+    max_cost_usd: float | None = None,
 ) -> int:
     """Build, read back, verify, and then record a fresh staged index."""
     chunks_file = Path(chunks_path).resolve()
@@ -774,6 +775,15 @@ def build_staged_index(
         str(chunk["chunk_id"]): metadata_for_chunk(chunk) for chunk in filtered_chunks
     }
 
+    if openai_client is None:
+        from embedding_plan import embedding_plan
+
+        if max_cost_usd is None or not math.isfinite(max_cost_usd) or max_cost_usd <= 0:
+            raise StagedIndexError("A separately authorized positive --max-cost-usd is required")
+        plan = embedding_plan(filtered_chunks, batch_size=batch_size)
+        if plan["estimated_cost_usd"] > max_cost_usd:
+            raise StagedIndexError("The complete embedding plan exceeds the authorized run cap")
+
     load_dotenv(dotenv_path=ROOT / ".env", override=False)
     ledger = usage_ledger or UsageLedger()
     _preflight_usage_ledger(ledger, allow_over_budget=allow_over_budget)
@@ -781,7 +791,7 @@ def build_staged_index(
     if openai_client is None:
         from openai import OpenAI
 
-        openai_client = OpenAI()
+        openai_client = OpenAI(max_retries=0)
     if chroma_client_factory is None:
         import chromadb
 
@@ -870,6 +880,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("chunks_json", type=Path)
     parser.add_argument("manifest_json", type=Path)
     parser.add_argument("target_chroma_dir", type=Path)
+    parser.add_argument("--max-cost-usd", type=float,
+                        help="Separately authorized run cap; required for provider calls.")
     parser.add_argument(
         "--collection-name",
         default=DEFAULT_COLLECTION,
@@ -901,6 +913,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         collection_name=args.collection_name,
         batch_size=args.batch_size,
         allow_over_budget=args.allow_over_budget,
+        max_cost_usd=args.max_cost_usd,
     )
     print(f"Built and verified {embedded_count} chunks in {args.target_chroma_dir}")
     return 0

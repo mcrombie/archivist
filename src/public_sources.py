@@ -10,10 +10,11 @@ from pathlib import Path
 
 from edition_locators import (
     LOCATOR_SCHEMA,
-    TYPESET_PDF_DISPLAY_NAME,
     TYPESET_PDF_EDITION_ID,
     TYPESET_PDF_MANIFEST_SHA256,
-    TYPESET_PDF_SHA256,
+    PUBLISHED_EDITION_ID,
+    PUBLISHED_PDF_SHA256,
+    edition_profile,
     EditionLocatorError,
     validate_text_free_artifact,
 )
@@ -26,7 +27,6 @@ MAX_EXCERPT_SENTENCES = 2
 MAX_EXCERPT_SOURCES = 3
 MAX_TOTAL_EXCERPT_CHARACTERS = 700
 MAX_VERBATIM_ANSWER_WORDS = 45
-EXPECTED_LOCATOR_COUNT = 481
 
 _CITATION_PATTERN = re.compile(r"\[Source (\d+)(?:, Source \d+)*\]")
 _SOURCE_NUMBER_PATTERN = re.compile(r"Source (\d+)")
@@ -86,7 +86,9 @@ def _expected_locator_ids(manifest: Mapping[str, object]) -> list[str]:
         if isinstance(chunk, Mapping)
         and not should_skip_document(str(chunk.get("document") or ""))
     ]
-    if len(chunk_ids) != EXPECTED_LOCATOR_COUNT or len(set(chunk_ids)) != len(chunk_ids):
+    extraction = manifest.get("extraction")
+    count = extraction.get("searchable_chunk_count") if isinstance(extraction, Mapping) else None
+    if not chunk_ids or len(chunk_ids) != count or len(set(chunk_ids)) != len(chunk_ids):
         raise PublicSourceError("corpus manifest does not identify the expected public corpus")
     return chunk_ids
 
@@ -98,8 +100,7 @@ def load_locator_index(
     """Load and fully verify a text-free locator artifact, failing closed."""
 
     try:
-        if _sha256(manifest_path) != TYPESET_PDF_MANIFEST_SHA256:
-            raise PublicSourceError("corpus manifest identity does not match the public edition")
+        manifest_hash = _sha256(manifest_path)
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         artifact = json.loads(locator_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -115,14 +116,25 @@ def load_locator_index(
 
     edition = artifact.get("edition")
     locators = artifact.get("locators")
+    assert isinstance(edition, dict)
+    if not isinstance(manifest.get("source"), dict) or not isinstance(manifest.get("publication", {}), dict):
+        raise PublicSourceError("corpus source identity is malformed")
+    display_name, source_hash, _ = edition_profile(str(edition.get("edition_id")))
+    if edition.get("edition_id") == TYPESET_PDF_EDITION_ID:
+        if manifest_hash != TYPESET_PDF_MANIFEST_SHA256:
+            raise PublicSourceError("corpus manifest identity does not match the public edition")
+    elif (edition.get("edition_id") != PUBLISHED_EDITION_ID
+          or manifest.get("source", {}).get("kind") != "pdf"
+          or manifest.get("source", {}).get("sha256") != PUBLISHED_PDF_SHA256
+          or manifest.get("publication", {}).get("edition_id") != PUBLISHED_EDITION_ID):
+        raise PublicSourceError("published corpus source identity is invalid")
     if (
         artifact.get("schema") != LOCATOR_SCHEMA
         or not isinstance(edition, dict)
         or not isinstance(locators, list)
-        or edition.get("edition_id") != TYPESET_PDF_EDITION_ID
-        or edition.get("display_name") != TYPESET_PDF_DISPLAY_NAME
-        or edition.get("source_asset_sha256") != TYPESET_PDF_SHA256
-        or edition.get("corpus_manifest_sha256") != TYPESET_PDF_MANIFEST_SHA256
+        or edition.get("display_name") != display_name
+        or edition.get("source_asset_sha256") != source_hash
+        or edition.get("corpus_manifest_sha256") != manifest_hash
         or edition.get("locator_kind") != "page"
         or edition.get("status") != "verified"
     ):
@@ -132,7 +144,7 @@ def load_locator_index(
         for locator in locators
         if isinstance(locator, Mapping)
     }
-    if len(index) != EXPECTED_LOCATOR_COUNT:
+    if len(index) != len(expected_ids):
         raise PublicSourceError("edition locator profile is incomplete")
     return dict(edition), index
 

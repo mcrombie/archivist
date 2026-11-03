@@ -63,6 +63,46 @@ record of why that temporary contract existed.
 
 ---
 
+## [2026-11-03] Offline bundle import opened the legacy local index
+Phase/Brief: Authorized published-first-edition embedding and release preparation
+Symptom: post-bundle preservation hashing detected a changed local `chroma_db/chroma.sqlite3`.
+Cause: **other — import side effect.** The bundle tool imported `rag_pipeline` for integrity
+checks; that module imports `retrieval`, whose module-level Chroma client opens the legacy local
+store. Two verification processes added two `acquire_write` bookkeeping rows. Logical table
+comparison found no other changed table; vector files and corpus artifacts retained their hashes.
+Resolution and verification: preserve the affected SQLite file privately, restore the original
+byte-for-byte from the rollback copy, and replace the bundle tool's interactive-module dependency
+with its existing offline staged-index validators. A new fresh-process regression test makes
+any Chroma open during bundle-tool import fail. The final archive was rebuilt and extracted;
+all 480 vectors match provider-response float32 hashes and all metadata/locators match the final
+manifest. All 119 protected original files again match their pre-work hashes. Ruff and the final
+suite passed (1,722 tests, one intentional skip). The incident was reported to the owner during
+work. No Render resource or production deployment was accessed or changed; no paid request was
+retried. The authorized embedding operation completed with ten requests, 216,614 provider-reported
+tokens, and $0.00433228 recorded cost under its $0.01 cap.
+
+## [2026-11-03] Published first edition: corpus identity boundary and extraction decisions
+Phase/Brief: Published first-edition corpus update, provider-free implementation
+Symptom: the active corpus and public citation profile describe the July manuscript. Readiness,
+source validation, bundle construction, and runtime telemetry assume the July chunk count or
+manifest; the source-panel heading names the July typeset PDF. The publication's layout also
+requires explicit paragraph, footnote, hyphen, and URL reconstruction choices.
+Cause: **cohort boundary and other — edition-specific compatibility assumptions; specification
+gap in the source-format reconstruction mechanics.** This is a new corpus snapshot, not a repair
+of any historical measurement. No evaluation definition or gold annotation changed.
+Resolution and verification: a source-hash-bound adapter prepares the publication in ignored
+staging, with 714 text-free reviewed reconstruction decisions and private geometric provenance.
+Unresolved decisions fail preparation. The same chunker produces 480 eligible chunks, all 627
+footnotes, and verified printed-page references. The adapter explicitly retains substantive
+captions under existing scope and excludes the old standalone geology section and back matter.
+An independent repeat matched all 35 generated files. Bundles now carry their matching manifest
+and locators; legacy bundles retain July compatibility. New-edition telemetry uses schema 5 and
+does not claim the frozen July candidate identity. Embedding requires a separately authorized
+run cap and disables automatic retries. The full provider-free suite passed 1,721 tests with one
+intentional skip; Ruff, frontend suites, and build passed. All 119 protected prior files retain
+their hashes. No embeddings, production bundle, live activation, or historical cohort rerun was
+performed. See `docs/published_first_edition_update.md` for extraction limits and remaining gates.
+
 ## [2026-09-14] Review: stale conversation totals, repeated ledger writes, and public resource bounds
 Phase/Brief: General correctness and efficiency review
 Symptom: an earlier cost-summary request could complete after a conversation reset or newer answer

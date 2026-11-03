@@ -2,6 +2,14 @@
 
 ## Purpose
 
+Published first-edition maintenance checkpoint (2026-11-03): provider-free preparation is complete
+on a separate branch. The staged publication has 480 embedded chunks and verified printed-page
+locators. The authorized full embedding run completed for $0.00433228, and the private replacement
+bundle passed readback and local public-app checks. Separately approved production activation is
+the next gate. The July corpus and all
+historical measurements remain preserved; this update does not open or rerun a historical cohort.
+See [the bounded update runbook](docs/published_first_edition_update.md).
+
 This file records Archivist's current workstreams, gates, and next evidence-producing sequence. It
 is a roadmap, not the detailed experimental contract or the historical development journal:
 

@@ -4604,3 +4604,47 @@ failures; the frontend suites and production build passed. No provider calls, de
 changes to the gold set, manuscript, model prompts, or sealed cohorts were part of this review.
 The final complete Python suite passed 1,592 tests with one intentional skip, and repository-wide
 Ruff passed.
+
+## 2026-11-03 — Preparing the published first edition
+
+The published October 26 interior now has an isolated, provider-free corpus candidate. Its exact
+PDF hash is the textual authority; the older DOCX remains historical. A bounded geometry adapter
+preserves chapter structure, captions already in retrieval scope, paragraphs and 627 footnotes,
+including one continuation across pages. The existing chunker produces 480 eligible chunks.
+Same-PDF spellings resolve most wrapped words; 714 ambiguous hyphen and URL cases have explicit,
+source-bound decisions with private contexts. The verifier accounts for 14,491 substantive source
+lines and all raw text glyphs on 499 retained physical pages. A repeat matched 35 generated files.
+
+This is a corpus update, with no new reader features or retrieval tuning. The old active corpus,
+index, July locators, gold annotations, and sealed evaluations remain intact. Runtime bundles can
+now carry their own matched manifest and locators, and new-edition telemetry avoids attributing
+the old evaluation to new text. The existing prepared overview remains supported by the published
+Introduction. Full re-embedding needs 216,614 locally counted tokens in ten ordinary requests,
+estimated at $0.00433228; a separate $0.01 authorization is proposed. No paid call or deployment
+has occurred. The offline suite passed 1,721 Python tests with one intentional skip, plus Ruff,
+three frontend suites and the production build. Embedding, private bundle construction and
+separately approved activation remain the next gates, documented with a matched-edition rollback.
+
+## 2026-11-03 — Authorized embeddings and verified replacement bundle
+
+The owner authorized the complete 480-chunk run with a $0.01 ceiling. It made exactly ten
+`text-embedding-3-small` requests with no automatic retries. Actual reported usage matched local
+tokenization at 216,614 tokens, for $0.00433228 in recorded cost. An isolated ledger and the
+existing strict request-cost scope checked every call, and an operation-specific guard bound
+the exact model and input batches. Provider response hashes now independently bind all 480
+persisted float32 vectors. The final bundle contains one collection and the matching chunks,
+completed manifest and publication locators; no source PDF or private preparation context ships.
+
+The preservation audit also caught a real operational defect: importing the interactive integrity
+module during bundle verification opened the old local Chroma store and added two bookkeeping
+rows. No corpus or vector records changed, and restoring the preserved SQLite bytes returned all
+119 protected files to their original hashes. The bundle tool now uses existing offline checks,
+with a new regression test forbidding any index open during import. The incident and diagnostic
+copy are retained, rather than describing the process as having had no local side effects.
+
+The rebuilt archive passed full readback. With provider construction blocked, the public app
+reported ready against its extracted contents and served the prepared overview with correct
+first-edition citations and unchanged exposure limits. Final Ruff and 1,722 Python tests passed,
+with one intentional live-test skip. Production is unchanged. The remaining gate is separately
+approved deployment of the matched code and private bundle, including preservation of the
+production usage ledger and readiness checks on Render.

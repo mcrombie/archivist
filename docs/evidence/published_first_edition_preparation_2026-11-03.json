@@ -1,0 +1,63 @@
+{
+  "status": "verified_unembedded",
+  "source_sha256": "72e41e8df4c35455419c16b3433d7f21ebf9420d385e7a322efc2b594430ccf4",
+  "chunks_sha256": "d0f5abef87de521f11458011d317a27eaaf4a9367ce227a95f9771338c1b959d",
+  "accounted_substantive_lines": 14491,
+  "glyph_checked_pages": 499,
+  "section_count": 28,
+  "footnote_count": 627,
+  "eligible_chunk_count": 480,
+  "locator_count": 480,
+  "reconstruction_decisions": 2983,
+  "unresolved_decisions": 0,
+  "repeat_identical_files": 35,
+  "embedding_plan": {
+    "model": "text-embedding-3-small",
+    "encoding": "cl100k_base",
+    "eligible_chunk_count": 480,
+    "input_tokens": 216614,
+    "largest_chunk_tokens": 938,
+    "batch_size": 50,
+    "request_count": 10,
+    "automatic_retries": 0,
+    "usd_per_million_tokens": 0.02,
+    "estimated_cost_usd": 0.00433228,
+    "pricing_source": "https://developers.openai.com/api/docs/pricing"
+  },
+  "api_calls": 0,
+  "schema": "archivist.published_edition_preparation/1",
+  "prepared_on": "2026-11-03",
+  "implementation_branch": "corpus/published-first-edition-2026",
+  "parent_commit": "22a7cda4bf1daa9d77b2f1bdff6f21fff6990465",
+  "corpus_manifest_sha256": "1332b8c572a84ad1c020c052fac1d2c926983a274847b984cd0d0742bff0d544",
+  "edition_locators_sha256": "677bb5d5a5530b657ec467e047a8132af21386112140d4014b694b83093a7248",
+  "comparison_and_preservation": {
+    "preserved_file_count": 119,
+    "changed_preserved_files": [],
+    "old_eligible_chunks": 481,
+    "new_eligible_chunks": 480,
+    "exact_unchanged_chunk_texts": 20,
+    "new_or_revised_chunk_texts": 460,
+    "old_only_chunk_texts": 461,
+    "removed_geology_document_chunks": 3,
+    "old_geology_chunk_present": false,
+    "replacement_geology_document_present": false
+  },
+  "validation": {
+    "ruff": "passed",
+    "pytest_passed": 1721,
+    "pytest_skipped": 1,
+    "pytest_skip_reason": "live provider test not authorized",
+    "frontend_delivery": "passed",
+    "frontend_modes": "passed",
+    "frontend_onboarding": "passed",
+    "frontend_build": "passed",
+    "test_corpus": "isolated copy of preserved July corpus",
+    "synthetic_index_and_bundle_tests": "passed; no publication vectors created"
+  },
+  "pending": [
+    "separately capped full embedding run",
+    "verified private production bundle",
+    "separately approved production activation"
+  ]
+}

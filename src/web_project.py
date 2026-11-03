@@ -41,6 +41,7 @@ from costs import (
     tracked_responses_parse,
 )
 from filters import should_skip_document
+from corpus import runtime_manifest_path
 from authored_response import (
     AUTHORED_ANSWER_LENGTH_POLICY_VERSION,
     AUTHORED_RESPONSE_POLICY_VERSION,
@@ -539,7 +540,7 @@ def current_answer_corpus_integrity():
 
     collection = chroma_client().get_collection(name=collection_name("current"))
     chunks = load_project_chunks("current")
-    fixture_manifest = BASE_DIR / "fixtures" / "corpus_manifest.json"
+    fixture_manifest = runtime_manifest_path(DATA_ROOT)
     if not fixture_manifest.is_file():
         raise FileNotFoundError("The corpus manifest is unavailable.")
     corpus_manifest = read_json(fixture_manifest, None)
@@ -608,7 +609,7 @@ def retrieve_project(project_id: str, query: str, n_results: int = 5) -> dict[st
     }
     if chunks_file.is_file():
         corpus_trace["chunks_sha256"] = hashlib.sha256(chunks_file.read_bytes()).hexdigest()
-    corpus_manifest = BASE_DIR / "fixtures" / "corpus_manifest.json"
+    corpus_manifest = runtime_manifest_path(DATA_ROOT)
     if project_id == "current" and corpus_manifest.is_file():
         corpus_trace["corpus_manifest_sha256"] = hashlib.sha256(
             corpus_manifest.read_bytes()
@@ -1684,7 +1685,7 @@ def answer_project_question_result(
 
     corpus_manifest: Mapping[str, object] | None = None
     corpus_manifest_sha256: str | None = None
-    fixture_manifest = BASE_DIR / "fixtures" / "corpus_manifest.json"
+    fixture_manifest = runtime_manifest_path(DATA_ROOT)
     if project_id == "current" and fixture_manifest.is_file():
         corpus_manifest = read_json(fixture_manifest, None)
         corpus_manifest_sha256 = hashlib.sha256(fixture_manifest.read_bytes()).hexdigest()

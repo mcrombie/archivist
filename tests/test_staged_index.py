@@ -309,6 +309,28 @@ def test_builds_filtered_index_reopens_store_and_updates_manifest(tmp_path):
     }
 
 
+def test_real_provider_requires_explicit_run_cap_before_ledger_or_index_write(tmp_path):
+    chunks_path, manifest_path = _write_corpus(tmp_path)
+    ledger = FakeUsageLedger()
+    target = tmp_path / "not-created"
+    with pytest.raises(staged_index.StagedIndexError, match="max-cost-usd"):
+        staged_index.build_staged_index(chunks_path, manifest_path, target, usage_ledger=ledger)
+    assert ledger.get_settings_calls == 0
+    assert not target.exists()
+
+
+def test_embedding_plan_over_cap_stops_before_ledger_and_provider(tmp_path, monkeypatch):
+    import embedding_plan
+
+    chunks_path, manifest_path = _write_corpus(tmp_path)
+    ledger = FakeUsageLedger()
+    monkeypatch.setattr(embedding_plan, "embedding_plan", lambda *a, **kw: {"estimated_cost_usd": 0.02})
+    with pytest.raises(staged_index.StagedIndexError, match="exceeds"):
+        staged_index.build_staged_index(chunks_path, manifest_path, tmp_path / "fresh",
+                                       usage_ledger=ledger, max_cost_usd=0.01)
+    assert ledger.get_settings_calls == 0
+
+
 def test_real_chroma_round_trip_uses_persisted_l2_configuration_without_network(
     tmp_path,
 ):

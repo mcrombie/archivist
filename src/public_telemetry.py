@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import Mapping
 from uuid import uuid4
 
+from corpus import runtime_manifest_path
+from edition_locators import PUBLISHED_EDITION_ID, PUBLISHED_PDF_SHA256
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 PUBLIC_RUNTIME_IDENTITY_SCHEMA = "archivist.public_runtime_identity/4"
 PUBLIC_REQUEST_OBSERVATION_SCHEMA = "archivist.public_request_observation/1"
@@ -92,7 +95,7 @@ def public_runtime_identity(
         AUTHORED_RESPONSE_SETTINGS,
     )
 
-    manifest_path = corpus_manifest_path or BASE_DIR / "fixtures" / "corpus_manifest.json"
+    manifest_path = corpus_manifest_path or runtime_manifest_path()
     gold_provenance_path = provenance_path or BASE_DIR / "fixtures" / "gold_set.provenance.json"
     try:
         manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
@@ -101,6 +104,12 @@ def public_runtime_identity(
     if _SHA256_PATTERN.fullmatch(manifest_sha256) is None:
         raise PublicTelemetryIdentityError("corpus manifest identity is invalid")
 
+    manifest = _required_mapping(manifest_path)
+    source = manifest.get("source")
+    publication = manifest.get("publication")
+    published = (isinstance(source, Mapping) and isinstance(publication, Mapping)
+                 and source.get("kind") == "pdf" and source.get("sha256") == PUBLISHED_PDF_SHA256
+                 and publication.get("edition_id") == PUBLISHED_EDITION_ID)
     provenance = _required_mapping(gold_provenance_path)
     candidate_commit = provenance.get("candidate_commit")
     candidate_policy = provenance.get("candidate_rag_policy")
@@ -110,12 +119,12 @@ def public_runtime_identity(
         or _COMMIT_PATTERN.fullmatch(candidate_commit) is None
         or not isinstance(candidate_policy, str)
         or _SAFE_TOKEN_PATTERN.fullmatch(candidate_policy) is None
-        or bound_manifest_sha256 != manifest_sha256
+        or (bound_manifest_sha256 != manifest_sha256 and not published)
     ):
         raise PublicTelemetryIdentityError("frozen candidate identity is invalid")
 
     return {
-        "schema": PUBLIC_RUNTIME_IDENTITY_SCHEMA,
+        "schema": "archivist.public_runtime_identity/5" if published else PUBLIC_RUNTIME_IDENTITY_SCHEMA,
         "deployment_commit": validated_deployment_commit(environment),
         "process_epoch": PROCESS_EPOCH,
         "answer_policy_version": AUTHORED_RESPONSE_POLICY_VERSION,
@@ -123,8 +132,9 @@ def public_runtime_identity(
         "embedding_model": PUBLIC_EMBEDDING_MODEL,
         "generated_prose_model": AUTHORED_RESPONSE_SETTINGS.model,
         "corpus_manifest_sha256": manifest_sha256,
-        "frozen_candidate_commit": candidate_commit,
-        "frozen_candidate_rag_policy": candidate_policy,
+        # The July measurements do not describe the newly prepared publication.
+        "frozen_candidate_commit": None if published else candidate_commit,
+        "frozen_candidate_rag_policy": None if published else candidate_policy,
         "public_rag_request_cost_ceiling_version": (PUBLIC_RAG_REQUEST_COST_CEILING_VERSION),
         "public_rag_request_cost_ceiling_nano_usd": (PUBLIC_RAG_REQUEST_COST_CEILING_NANO_USD),
     }

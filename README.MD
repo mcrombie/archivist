@@ -6,6 +6,13 @@ Big History of Virginia*. It searches the complete substantive manuscript, answe
 
 Public demo: [https://archivist.mcrombie.com](https://archivist.mcrombie.com)
 
+Published-edition maintenance (2026-11-03): the October 26 first-edition PDF has been prepared
+and verified in isolated private staging: 28 documents, 480 eligible chunks, and 627 footnotes.
+The full embedding run completed for $0.00433228 under the authorized $0.01 cap, and the matching
+private bundle passed verification. The active July corpus remains in place; production activation
+still requires separate approval. See [preparation, verification, and rollback](docs/published_first_edition_update.md).
+Preparation tools use `uv sync --group corpus`; ordinary application dependencies are unchanged.
+
 The source tree described below implements `retrieval-authored-v5`. Production deploys are manual;
 on 2026-08-14 Render deployed commit `1679073d51ff6bfe961d3e91771d063366166595`, and both the
 canonical and fallback services reported runtime identity schema 4, that exact commit, and the v5

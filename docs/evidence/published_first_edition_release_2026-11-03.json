@@ -1,0 +1,103 @@
+{
+  "status": "verified_private_bundle",
+  "bundle_sha256": "522f0e17c8f4f6d2925bfcbb3162a127a4e7b24b7a7eaca30c716a1f89e4d5de",
+  "bundle_bytes": 3254926,
+  "corpus_manifest_sha256": "11903e326a883ebb92e221cd738b72e5647f986b7dd62091e52ec62ed5bef9ce",
+  "edition_locators_sha256": "f77a37bc80e094cfffd703e8e0785a211c7b9cff9bf89e587c9d6ac03aceb380",
+  "chunks_sha256": "d0f5abef87de521f11458011d317a27eaaf4a9367ce227a95f9771338c1b959d",
+  "collection_count": 1,
+  "embedding_records": 480,
+  "eligible_chunks": 480,
+  "verified_locators": 480,
+  "vector_dimensions": 1536,
+  "distance": "l2",
+  "vectors_match_provider_receipts": 480,
+  "provider_calls": 10,
+  "automatic_retries": 0,
+  "provider_reported_input_tokens": 216614,
+  "recorded_cost_nano_usd": 4332280,
+  "authorized_cap_nano_usd": 10000000,
+  "unpriced_events": 0,
+  "protected_files_unchanged": 119,
+  "production_modified": false,
+  "schema": "archivist.published_edition_release/1",
+  "verified_on": "2026-11-03",
+  "implementation_branch": "corpus/published-first-edition-2026",
+  "recorded_cost_usd": "0.00433228",
+  "authorized_cap_usd": "0.01",
+  "scope_review": {
+    "explicit_decisions": 714,
+    "discretionary_hyphen_joins": 341,
+    "retained_hyphens": 136,
+    "url_wrap_joins": 237,
+    "unverified_decisions": 0,
+    "unresolved_decisions": 0,
+    "reviewer": "assistant PDF-context review; no independent human proofreading claimed"
+  },
+  "local_sqlite_import_incident": {
+    "changed_table": "acquire_write",
+    "rows_added": 2,
+    "other_tables_changed": 0,
+    "vector_files_changed": 0,
+    "original_bytes_restored": true,
+    "regression_test": "bundle import opens no Chroma store"
+  },
+  "validation": {
+    "ruff": "passed",
+    "pytest_passed": 1722,
+    "pytest_skipped": 1,
+    "pytest_skip_reason": "live provider test not authorized",
+    "frontend": "three suites and production build passed during preparation; frontend unchanged during embedding",
+    "bundle_readback": "480 IDs, complete text metadata, dimensions, L2, vectors and locators verified",
+    "public_app_smoke": {
+      "status": "passed",
+      "data_root": "extracted final bundle in isolated validation process",
+      "endpoint_statuses": {
+        "/api/live": 200,
+        "/api/health": 200,
+        "/api/config": 200,
+        "/api/version": 200
+      },
+      "embedded_chunks": 480,
+      "searchable_chunks": 480,
+      "runtime_identity_schema": "archivist.public_runtime_identity/5",
+      "manifest_sha256": "11903e326a883ebb92e221cd738b72e5647f986b7dd62091e52ec62ed5bef9ce",
+      "historical_candidate_claim": false,
+      "prepared_overview_status": "prepared_answer",
+      "prepared_overview_sources": [
+        {
+          "edition": "Published First Edition (2026)",
+          "locator": {
+            "start": "xi",
+            "end": "xii",
+            "label": "pp. xi\u2013xii"
+          }
+        },
+        {
+          "edition": "Published First Edition (2026)",
+          "locator": {
+            "start": "xi",
+            "end": "xiii",
+            "label": "pp. xi\u2013xiii"
+          }
+        }
+      ],
+      "public_excerpt_limits": "passed",
+      "provider_client_constructions": 0,
+      "provider_calls": 0
+    }
+  },
+  "deployment_status": "awaiting separate authorization; Render not accessed or changed",
+  "reviewed_source_hashes": {
+    "scripts/build_staged_index.py": "be6ca0e7e8771a1e617320632cf3b2f91b8651ecdfbec761a11c0ad6f5b248d1",
+    "scripts/build_public_runtime_bundle.py": "4ef26e771420d8bd3b01a5f7939f1d8ed2ee3283a9653c6c3a26dcc65206803b",
+    "src/published_pdf.py": "77f167ebcd6f2b1e616cfa0a02334929a744d3f2bc79072c50ad529c98d6e0cd",
+    "src/edition_locators.py": "ce6d6b2fc6223cec2d01cd690107f564c817e01a651ecf26445f1a6752706352",
+    "src/public_sources.py": "fc523a35678e02da39c1285df2b92d02be285b16a82d725dfceaf520afc8beff",
+    "src/public_telemetry.py": "cf65aacf561563f0358ae1f51004e1c63f21016b3707e12f7bf8b4611d863c70",
+    "src/web_api.py": "f6147898f2f167d838d445bb6352b73734c990e6d93f04887d161e385ebf3479",
+    "src/web_project.py": "6fc8c3b7be618710cdc05bbc4e770f271e7f951d339e5a2e55f0d90bb1cd6345",
+    "src/corpus.py": "74cf3ee7d83e3c2f1d923408799ed3efa04d7dade2bae860cf2f8c78e319ed57",
+    "src/exposure_profile.py": "f98ae53f9b159931d6af947eaab0de3c5a8cc61166567759962989ddce2168b1"
+  }
+}

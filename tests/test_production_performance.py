@@ -602,7 +602,8 @@ def test_session_preflight_uses_real_public_health_and_version_contract(tmp_path
         "_public_project_config",
         lambda _settings: {
             "exposure_profile": "public_demo",
-            "project": {"id": "current", "embedded": True, "embedded_chunks": 481},
+            "project": {"id": "current", "embedded": True, "embedded_chunks": 481,
+                        "stats": {"searchable_chunks": 481}},
             "features": {},
         },
     )
