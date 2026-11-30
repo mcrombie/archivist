@@ -1,3 +1,10 @@
+# Plain language: Describe how Render should build and start the public demo, including its
+# private data disk and server-side request limits.
+#
+# Technical role: Declare the Python web service, frontend build, uvicorn entry point,
+# public_demo environment, health check, and externally supplied API key. Automatic deployment
+# is disabled here; this file does not establish the live deployment state.
+
 services:
   - type: web
     name: archivist-cradle-of-the-empire
@@ -6,8 +13,8 @@ services:
     region: virginia
     numInstances: 1
     autoDeployTrigger: off
-    buildCommand: uv sync --frozen --no-dev && cd frontend && npm ci && npm run build
-    startCommand: uv run uvicorn web_api:app --app-dir src --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    buildCommand: uv sync --project backend --frozen --no-dev && cd frontend && npm ci && npm run build
+    startCommand: uv run --project backend uvicorn archivist.api.web_api:app --app-dir backend/src --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
     healthCheckPath: /api/live
     disk:
       name: archivist-private-data

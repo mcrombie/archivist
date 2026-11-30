@@ -1,3 +1,12 @@
+/**
+ * Plain language: Check that the interface offers the intended perspectives and themes and
+ * preserves the distinction between an answer's voice and its appearance.
+ *
+ * Technical role: Load mode/theme modules through Vite and assert registry metadata, defaults,
+ * legacy compatibility, overrides, fallback notices, and appearance behavior. These checks do
+ * not call the backend or a model.
+ */
+
 import assert from "node:assert/strict";
 
 import { createServer } from "vite";
@@ -9,8 +18,8 @@ const server = await createServer({
 });
 
 try {
-  const modes = await server.ssrLoadModule("/src/modes.ts");
-  const vibes = await server.ssrLoadModule("/src/vibes.ts");
+  const modes = await server.ssrLoadModule("/src/modes/modes.ts");
+  const themes = await server.ssrLoadModule("/src/appearance/themes.ts");
 
   const expectedModes = {
     professional: {
@@ -188,7 +197,7 @@ try {
     "the Realist's local in-character social fallback must not be mislabeled as Essential evidence"
   );
 
-  const expectedVibes = [
+  const expectedThemes = [
     ["cradle", "Cradle of the Empire"],
     ["professional", "Professional"],
     ["minimal", "Essential"],
@@ -203,14 +212,14 @@ try {
     ["cromb", "Cromb Coo Coo"]
   ];
   assert.deepEqual(
-    vibes.VIBES.map(({ id, label }) => [id, label]),
-    expectedVibes,
+    themes.THEMES.map(({ id, label }) => [id, label]),
+    expectedThemes,
     "every finished visual theme should be offered under its original name"
   );
-  assert.equal(new Set(vibes.VIBES.map((vibe) => vibe.id)).size, vibes.VIBES.length);
-  assert.equal(vibes.DEFAULT_VIBE, "cradle", "Archivist should open in the book's own theme");
-  for (const [vibeId] of expectedVibes) assert.equal(vibes.isVibeId(vibeId), true);
-  assert.equal(vibes.isVibeId("unknown"), false);
+  assert.equal(new Set(themes.THEMES.map((vibe) => vibe.id)).size, themes.THEMES.length);
+  assert.equal(themes.DEFAULT_THEME, "cradle", "Archivist should open in the book's own theme");
+  for (const [themeId] of expectedThemes) assert.equal(themes.isThemeId(themeId), true);
+  assert.equal(themes.isThemeId("unknown"), false);
 
   for (const removed of ["storedArchivistMode", "persistArchivistMode", "storedAppearance", "persistAppearance"]) {
     assert.equal(

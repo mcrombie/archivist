@@ -1,3 +1,10 @@
+# Plain language: Keep local environments, private manuscript material, search databases, and
+# generated output out of ordinary Git change lists.
+#
+# Technical role: Define ignore patterns for runtime data, Python caches, frontend
+# dependencies/builds, and logs. Ignore rules do not remove files already tracked by Git or
+# provide access control.
+
 venv/
 .venv/
 .env

@@ -1,3 +1,12 @@
+/**
+ * Plain language: Check how the browser sends questions and receives complete or progressively
+ * delivered answers, including broken streams and changing conversations.
+ *
+ * Technical role: Load TypeScript modules through Vite and use Node assertions, fake fetch
+ * responses, byte streams, and memory storage. Exercise request contracts, NDJSON framing,
+ * delivery preferences, errors, and the cost-summary controller offline.
+ */
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -91,11 +100,20 @@ const oversizedHistory = [
 
 try {
   await testCostSummary(server);
-  const delivery = await server.ssrLoadModule("/src/delivery.ts");
-  const api = await server.ssrLoadModule("/src/api.ts");
-  const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const delivery = await server.ssrLoadModule("/src/chat/delivery.ts");
+  const ndjson = await server.ssrLoadModule("/src/api/ndjson.ts");
+  const api = await server.ssrLoadModule("/src/api/client.ts");
+  const screenSource = readFileSync(new URL("../src/chat/ConversationScreen.tsx", import.meta.url), "utf8");
+  const composerSource = readFileSync(new URL("../src/chat/ConversationComposer.tsx", import.meta.url), "utf8");
+  const settingsPresentationSource = readFileSync(new URL("../src/chat/ConversationSettingsPanel.tsx", import.meta.url), "utf8");
+  const turnSource = readFileSync(new URL("../src/chat/ConversationTurnCard.tsx", import.meta.url), "utf8");
+  const conversationSource = readFileSync(new URL("../src/chat/conversation.ts", import.meta.url), "utf8");
+  const facetsSource = readFileSync(new URL("../src/modes/answerFacets.ts", import.meta.url), "utf8");
+  const settingsSource = readFileSync(new URL("../src/chat/useAnswerSettings.ts", import.meta.url), "utf8");
+  const lifecycleSource = readFileSync(new URL("../src/chat/useConversation.ts", import.meta.url), "utf8");
+  const readerSource = [screenSource, composerSource, settingsPresentationSource, turnSource, conversationSource, facetsSource, settingsSource, lifecycleSource].join("\n");
 
-  const questionStepsMatch = appSource.match(
+  const questionStepsMatch = turnSource.match(
     /const QUESTION_STEPS = \[([\s\S]*?)\n\];/
   );
   assert.ok(questionStepsMatch, "the complete-answer waiting copy should stay explicit");
@@ -105,11 +123,11 @@ try {
     "shared waiting copy must not claim retrieval before the server chooses a route"
   );
   assert.doesNotMatch(
-    appSource,
+    readerSource,
     /Finding the passages that best answer|returning to the manuscript/,
     "complete-answer supporting copy must remain route-neutral"
   );
-  assert.match(appSource, /pending \? "Working"/);
+  assert.match(composerSource, /pending \? "Working"/);
   for (const stage of ["checking_corpus", "generating_answer", "validating_answer"]) {
     assert.doesNotMatch(
       api.PROGRESSIVE_STAGE_COPY[stage],
@@ -159,7 +177,7 @@ try {
       headers: { "Content-Type": "application/json" }
     });
   };
-  const localComplete = await api.askQuestion(...requestArguments);
+  const localComplete = await api.requestAnswer(...requestArguments);
   assert.equal(
     Object.hasOwn(completeRequestBodies[0].body, "rag_policy_version"),
     false,
@@ -170,7 +188,7 @@ try {
     "retrieval-authored-v2",
     "the complete-answer client should preserve the policy identity reported by the server"
   );
-  await api.askQuestion(
+  await api.requestAnswer(
     ...requestArguments.slice(0, 5),
     {
       ...requestArguments[5],
@@ -182,7 +200,7 @@ try {
     false,
     "public complete-answer requests must never carry a developer RAG policy selector"
   );
-  await api.askQuestion(
+  await api.requestAnswer(
     ...requestArguments.slice(0, 4),
     oversizedHistory,
     requestArguments[5]
@@ -192,7 +210,7 @@ try {
     oversizedHistory,
     "development complete-answer requests should preserve their supplied history"
   );
-  await api.askQuestion(
+  await api.requestAnswer(
     ...requestArguments.slice(0, 4),
     oversizedHistory,
     {
@@ -210,111 +228,108 @@ try {
     "public complete-answer requests should send only a bounded latest turn"
   );
 
-  const chatCss = readFileSync(new URL("../src/chat.css", import.meta.url), "utf8");
-  const composerUses = [...appSource.matchAll(/<ConversationComposer\b[\s\S]*?\/>/g)]
+  const chatCss = readFileSync(new URL("../src/chat/chat.css", import.meta.url), "utf8");
+  const composerUses = [...screenSource.matchAll(/<ConversationComposer\b[\s\S]*?\/>/g)]
     .map((match) => match[0]);
-  const turnUses = [...appSource.matchAll(/<ConversationTurn\b[\s\S]*?\/>/g)]
+  const turnUses = [...screenSource.matchAll(/<ConversationTurnCard\b[\s\S]*?\/>/g)]
     .map((match) => match[0]);
   assert.doesNotMatch(
-    appSource,
+    readerSource,
     /VibeControl/,
     "perspective and theme should be plain Settings controls rather than a pop-up chooser"
   );
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /ARCHIVIST_MODES\.map\(\(mode\) => \(\s*<label key=\{mode\.id\}>/,
     "Advanced perspective settings should list every selectable perspective directly"
   );
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /<strong>Visual theme<\/strong>/,
     "the visual theme should be a Settings section of its own"
   );
+  // The settings interaction suite checks perspective/theme independence by
+  // changing the actual controls and inspecting subsequent request bodies.
   assert.match(
-    appSource,
-    /function changeArchivistMode\(nextMode: ArchivistModeId\) \{\s*setArchivistModeId\(nextMode\);\s*setFacets\(modeDefaultFacets\(nextMode\)\);\s*\}/,
-    "choosing a perspective should not change the visual theme"
-  );
-  assert.match(
-    appSource,
-    /useState<VibeId>\(DEFAULT_VIBE\)/,
+    screenSource,
+    /useState<ThemeId>\(DEFAULT_THEME\)/,
     "every visit should open in the default visual theme"
   );
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /\{fullContextAvailable \? evidenceScopeSettings : null\}/,
     "evidence scope should appear only where full-book answers are enabled"
   );
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /const INTERPRETIVE_OVERRIDES_VISIBLE = false;/,
     "lens, voice, and worldview overrides should stay hidden for now"
   );
   assert.doesNotMatch(
-    appSource,
+    readerSource,
     /storedArchivistMode|storedAppearance|persistArchivistMode|persistAppearance/,
     "every visit should start in the default perspective instead of restoring a saved one"
   );
   assert.doesNotMatch(
-    appSource,
+    readerSource,
     /V27 compact|Experimental latency settings/,
     "the retired compact-latency experiment must not appear in the reader UI"
   );
-  assert.match(appSource, /Essential returns compiled, cited evidence directly without a\s+prose-generation rewrite/);
-  assert.match(appSource, /Lens, voice, and worldview are prose settings/);
+  assert.match(settingsPresentationSource, /Essential returns compiled, cited evidence directly without a\s+prose-generation rewrite/);
+  assert.match(settingsPresentationSource, /Lens, voice, and worldview are prose settings/);
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /Choose a generated mode to use them/,
     "Essential's settings explanation should remain accurate as character modes are added"
   );
-  assert.match(appSource, /Direct-evidence turns may also show locally checked manuscript\s+claims/);
+  assert.match(settingsPresentationSource, /Direct-evidence turns may also show locally checked manuscript\s+claims/);
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /<strong>Settings<\/strong>/,
     "the composer disclosure should use the single visible title Settings"
   );
   assert.doesNotMatch(
-    appSource,
+    settingsPresentationSource,
     /<small>Reading options<\/small>/,
     "the retired Reading options title should not remain in the composer"
   );
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /const activeModeLabel = customMode \? "Custom" : selectedMode\.label/,
     "active customized controls should identify the mode as Custom"
   );
   assert.doesNotMatch(
-    appSource.match(/type ChatTurn = \{[\s\S]*?\n\};/)?.[0] ?? "",
+    conversationSource.match(/type ChatTurn = \{[\s\S]*?\n\};/)?.[0] ?? "",
     /appearance/,
     "a turn should not record the visual theme, which never affects the answer"
   );
   assert.match(
-    appSource,
+    lifecycleSource,
     /const nextTurn: ChatTurn = \{[\s\S]*?archivistMode: archivistModeId,\s*facets: \{ \.\.\.facets \}/,
     "new request snapshots should capture the perspective and its facets"
   );
   assert.match(
-    appSource,
+    turnSource,
     /archivistModeSummary\(turn\.archivistMode, turn\.facets\)/,
     "completed-turn labels should describe the request's perspective"
   );
   assert.match(
-    appSource,
+    facetsSource,
     /whose character remains active/,
     "a Custom perspective should still disclose its underlying character influence"
   );
   assert.match(
-    appSource,
+    settingsPresentationSource,
     /<strong>Advanced perspective settings<\/strong>/,
     "the perspective chooser should live in an advanced disclosure"
   );
   assert.doesNotMatch(
-    appSource,
+    settingsPresentationSource,
     /chat-perspective-note/,
     "the composer should no longer show a perspective strip above the question field"
   );
   assert.match(
-    appSource,
+    composerSource,
     /aria-describedby=\{groundingId\}/,
     "the question field should expose its grounding context to assistive technology"
   );
@@ -330,27 +345,27 @@ try {
     "a completed answer should show its perspective without offering a chooser"
   );
   assert.match(
-    appSource,
+    turnSource,
     /<span><i>Perspective<\/i>\{modeSummary\}<\/span>/,
     "each completed answer should keep a static record of the perspective that produced it"
   );
   assert.match(
-    appSource,
+    lifecycleSource,
     /question:\s*questionForConversationHistory\(turn\)\.slice\(0, 4_000\)/,
     "conversation history should carry the server-resolved standalone question forward"
   );
   assert.match(
-    appSource,
+    lifecycleSource,
     /question:\s*questionForConversationHistory\(candidate\)\.slice\(0, 4_000\)/,
     "retry history should carry the server-resolved standalone question forward"
   );
   assert.match(
-    appSource,
+    turnSource,
     /const fallbackNotice = authoredFallbackNotice\(turn\.answerStatus, turn\.archivistMode\)/,
     "completed turns should derive fallback disclosure from the server-reported answer status"
   );
   assert.match(
-    appSource,
+    turnSource,
     /className="turn-fallback-notice"[\s\S]*?role="status"[\s\S]*?fallbackNotice\.message/,
     "a generated-mode fallback should be exposed as a visible nonfatal status above the answer"
   );
@@ -386,7 +401,7 @@ try {
   ].map((match) => match[1]);
   const scrollableSettingsPanelRule = settingsPanelRules.find((rule) => /overflow-y:\s*auto\s*;/.test(rule)) ?? "";
   assert.match(
-    appSource,
+    composerSource,
     /const showAnswerControls = location === "thread";/,
     "the opening composer should carry no perspective or settings control"
   );
@@ -432,7 +447,7 @@ try {
   const unicodeLine = JSON.stringify({ message: "café 📚" }) + "\r\n";
   const unicodeBytes = new TextEncoder().encode(unicodeLine);
   const decoded = [];
-  await delivery.readNdjson(
+  await ndjson.readNdjson(
     byteStream([
       unicodeBytes.slice(0, 18),
       unicodeBytes.slice(18, 22),
@@ -442,7 +457,7 @@ try {
   );
   assert.deepEqual(decoded, [{ message: "café 📚" }]);
   await assert.rejects(
-    delivery.readNdjson(byteStream([new TextEncoder().encode("{bad json}\n")]), () => {}),
+    ndjson.readNdjson(byteStream([new TextEncoder().encode("{bad json}\n")]), () => {}),
     /malformed progressive response frame/
   );
   let malformedCancelReason;
@@ -455,7 +470,7 @@ try {
     }
   });
   await assert.rejects(
-    delivery.readNdjson(cancellableMalformedStream, () => {}),
+    ndjson.readNdjson(cancellableMalformedStream, () => {}),
     /malformed progressive response frame/
   );
   assert.match(String(malformedCancelReason), /malformed progressive response frame/);
@@ -470,25 +485,25 @@ try {
       successfulStreamCancelled = true;
     }
   });
-  await delivery.readNdjson(successfulStream, () => {});
+  await ndjson.readNdjson(successfulStream, () => {});
   assert.equal(successfulStreamCancelled, false);
-  const oversizedLine = "x".repeat(delivery.MAX_NDJSON_FRAME_CHARACTERS + 1);
+  const oversizedLine = "x".repeat(ndjson.MAX_NDJSON_FRAME_CHARACTERS + 1);
   await assert.rejects(
-    delivery.readNdjson(
+    ndjson.readNdjson(
       byteStream([new TextEncoder().encode(oversizedLine + "\n")]),
       () => {}
     ),
     /oversized progressive response frame/
   );
   await assert.rejects(
-    delivery.readNdjson(
+    ndjson.readNdjson(
       byteStream([new TextEncoder().encode(oversizedLine)]),
       () => {}
     ),
     /oversized progressive response frame/
   );
   await assert.rejects(
-    delivery.readNdjson(
+    ndjson.readNdjson(
       byteStream([new TextEncoder().encode("{}\n" + oversizedLine)]),
       () => {}
     ),
@@ -525,7 +540,7 @@ try {
       JSON.stringify({ schema, type: "complete", sequence: 6, result: framedResult })
     ], [1, 7, 31, 88, 173]);
   };
-  const completed = await api.askQuestionProgressively(...requestArguments.slice(0, 5), {
+  const completed = await api.streamAnswer(...requestArguments.slice(0, 5), {
     ...requestArguments[5],
     onStage: (update) => stages.push(update),
     onHeartbeat: (update) => heartbeats.push(update),
@@ -583,12 +598,12 @@ try {
     }));
     return responseForLines(frames);
   };
-  await api.askQuestionProgressively(
+  await api.streamAnswer(
     ...requestArguments.slice(0, 4),
     oversizedHistory,
     requestArguments[5]
   );
-  await api.askQuestionProgressively(
+  await api.streamAnswer(
     ...requestArguments.slice(0, 4),
     oversizedHistory,
     {
@@ -624,7 +639,7 @@ try {
     JSON.stringify({ schema, type: "complete", sequence: 3, result: zeroClaimAuthoredResult })
   ]);
   assert.deepEqual(
-    await api.askQuestionProgressively(...requestArguments.slice(0, 5), {
+    await api.streamAnswer(...requestArguments.slice(0, 5), {
       ...requestArguments[5],
       onCheckedClaim: () => {
         zeroClaimCallbackCount += 1;
@@ -653,7 +668,7 @@ try {
     JSON.stringify({ schema, type: "complete", sequence: 5, result: reorderedGeneratedResult })
   ]);
   assert.deepEqual(
-    await api.askQuestionProgressively(...requestArguments),
+    await api.streamAnswer(...requestArguments),
     reorderedGeneratedResult,
     "terminal reconciliation should accept independently preserved claims in generated prose order"
   );
@@ -663,7 +678,7 @@ try {
     JSON.stringify({ schema, type: "heartbeat", sequence: 1 })
   ]);
   await assert.rejects(
-    api.askQuestionProgressively(...requestArguments),
+    api.streamAnswer(...requestArguments),
     (error) => error instanceof api.ProgressiveStreamError
       && error.receivedStreamEvent === true
       && /ended before a verified answer arrived/.test(error.message)
@@ -680,7 +695,7 @@ try {
     ]);
   };
   await assert.rejects(
-    api.askQuestionProgressively(...requestArguments),
+    api.streamAnswer(...requestArguments),
     (error) => error instanceof api.ProgressiveStreamError
       && error.receivedStreamEvent === true
       && error.code === "safe_failure"
@@ -693,51 +708,51 @@ try {
     JSON.stringify({ schema, type: "stage", sequence: 2, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "heartbeat", sequence: 1 })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /out of order/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /out of order/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "stage", sequence: 1, stage: "retrieving_sources", message: "Retrieving." }),
     JSON.stringify({ schema, type: "stage", sequence: 2, stage: "planning_search", message: "Late planning." })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /stages out of order/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /stages out of order/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "stage", sequence: 1, stage: "generating_answer", message: "Generating." }),
     JSON.stringify({ schema, type: "stage", sequence: 2, stage: "generating_answer", message: "Generating twice." })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /stages out of order/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /stages out of order/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "heartbeat", sequence: 0 })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /did not begin with acceptance/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /did not begin with acceptance/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema: "archivist.answer_stream/1", type: "stage", sequence: 0, stage: "accepted", message: "Old stream." })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /incompatible progressive response frame/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /incompatible progressive response frame/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "checked_claim", sequence: 1, claim_index: 1, paragraph: 1, text: checkedClaimOne })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /before answer generation began/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /before answer generation began/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "stage", sequence: 1, stage: "generating_answer", message: "Generating." }),
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 2, paragraph: 1, text: checkedClaimOne })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /checked claims out of order/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /checked claims out of order/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "stage", sequence: 1, stage: "generating_answer", message: "Generating." }),
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 1, paragraph: api.MAX_PROGRESSIVE_PARAGRAPH + 1, text: checkedClaimOne })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /invalid checked-claim paragraph/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /invalid checked-claim paragraph/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
@@ -745,14 +760,14 @@ try {
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 1, paragraph: 2, text: checkedClaimOne }),
     JSON.stringify({ schema, type: "checked_claim", sequence: 3, claim_index: 2, paragraph: 1, text: checkedClaimTwo })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /invalid checked-claim paragraph/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /invalid checked-claim paragraph/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "stage", sequence: 1, stage: "generating_answer", message: "Generating." }),
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 1, paragraph: 1, text: "An uncited claim." })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /invalid checked claim/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /invalid checked claim/);
 
   const oversizedCheckedClaim = "x".repeat(api.MAX_PROGRESSIVE_CLAIM_CHARACTERS) + " [Source 1].";
   globalThis.fetch = async () => responseForLines([
@@ -760,7 +775,7 @@ try {
     JSON.stringify({ schema, type: "stage", sequence: 1, stage: "generating_answer", message: "Generating." }),
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 1, paragraph: 1, text: oversizedCheckedClaim })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /invalid checked claim/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /invalid checked claim/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
@@ -768,7 +783,7 @@ try {
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 1, paragraph: 1, text: checkedClaimOne }),
     JSON.stringify({ schema, type: "stage", sequence: 3, stage: "preparing_context", message: "Late non-final stage." })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /non-final progress stage/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /non-final progress stage/);
 
   const citationSuffix = " [Source 1].";
   const maximumClaim = "x".repeat(api.MAX_PROGRESSIVE_CLAIM_CHARACTERS - citationSuffix.length) + citationSuffix;
@@ -784,7 +799,7 @@ try {
       text: maximumClaim
     }))
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /exceeded the client safety limit/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /exceeded the client safety limit/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
@@ -792,7 +807,7 @@ try {
     JSON.stringify({ schema, type: "checked_claim", sequence: 2, claim_index: 1, paragraph: 1, text: checkedClaimOne }),
     JSON.stringify({ schema, type: "complete", sequence: 3, result: framedResult })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /before the required checks finished/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /before the required checks finished/);
 
   globalThis.fetch = async () => responseForLines([
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
@@ -801,7 +816,7 @@ try {
     JSON.stringify({ schema, type: "stage", sequence: 3, stage: "validating_answer", message: "Validated." }),
     JSON.stringify({ schema, type: "complete", sequence: 4, result: canonicalResult })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /did not match its canonical answer/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /did not match its canonical answer/);
 
   let publicProgressiveRequest;
   globalThis.fetch = async (url, init) => {
@@ -815,7 +830,7 @@ try {
     ]);
   };
   assert.deepEqual(
-    await api.askQuestionProgressively(
+    await api.streamAnswer(
       ...requestArguments.slice(0, 5),
       {
         ...requestArguments[5],
@@ -837,7 +852,7 @@ try {
     JSON.stringify({ schema, type: "complete", sequence: 3, result: zeroClaimAuthoredResult })
   ]);
   assert.deepEqual(
-    await api.askQuestionProgressively(
+    await api.streamAnswer(
       ...requestArguments.slice(0, 5),
       { ...requestArguments[5], publicDemo: true }
     ),
@@ -852,7 +867,7 @@ try {
     JSON.stringify({ schema, type: "complete", sequence: 3, result: canonicalResult })
   ]);
   await assert.rejects(
-    api.askQuestionProgressively(
+    api.streamAnswer(
       ...requestArguments.slice(0, 5),
       { ...requestArguments[5], publicDemo: true }
     ),
@@ -865,7 +880,7 @@ try {
     JSON.stringify({ schema, type: "complete", sequence: 2, result: canonicalResult }),
     JSON.stringify({ schema, type: "heartbeat", sequence: 3 })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /data after a terminal/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /data after a terminal/);
 
   for (const status of [404, 405, 501]) {
     globalThis.fetch = async () => new Response(
@@ -873,7 +888,7 @@ try {
       { status, headers: { "Content-Type": "application/json" } }
     );
     await assert.rejects(
-      api.askQuestionProgressively(...requestArguments),
+      api.streamAnswer(...requestArguments),
       (error) => api.isProgressiveFallbackEligible(error)
         && error instanceof api.ProgressiveUnavailableError
         && error.receivedStreamEvent === false
@@ -885,7 +900,7 @@ try {
     { status: 503, headers: { "Content-Type": "application/json" } }
   );
   await assert.rejects(
-    api.askQuestionProgressively(...requestArguments),
+    api.streamAnswer(...requestArguments),
     (error) => error instanceof api.ApiRequestError
       && !api.isProgressiveFallbackEligible(error)
   );
@@ -894,7 +909,7 @@ try {
     JSON.stringify({ schema, type: "stage", sequence: 0, stage: "accepted", message: "Request accepted." }),
     JSON.stringify({ schema, type: "complete", sequence: 1, result: {} })
   ]);
-  await assert.rejects(api.askQuestionProgressively(...requestArguments), /unknown progressive response frame/);
+  await assert.rejects(api.streamAnswer(...requestArguments), /unknown progressive response frame/);
 } finally {
   globalThis.fetch = originalFetch;
   await server.close();

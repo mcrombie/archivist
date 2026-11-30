@@ -9,7 +9,9 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:modes": "node tests/modes.mjs",
     "test:delivery": "node tests/delivery.mjs",
-    "test:onboarding": "node tests/onboarding.mjs"
+    "test:onboarding": "node tests/onboarding.mjs && node --test tests/onboarding-interactions.mjs",
+    "test:settings": "node --test tests/answer-settings.mjs",
+    "test:conversation": "node --test tests/conversation-interactions.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
@@ -21,6 +23,7 @@
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "jsdom": "26.1.0",
     "typescript": "^5.6.3"
   }
 }

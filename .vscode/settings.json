@@ -1,0 +1,16 @@
+{
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache*": true,
+    "**/.uv-cache*": true,
+    "**/pytest-cache-files-*": true,
+    "**/.venv": true,
+    "venv": true,
+    "frontend/node_modules": true,
+    "frontend/dist": true
+  },
+  "python.analysis.extraPaths": ["./backend/src"],
+  "python.testing.pytestArgs": ["backend/tests"],
+  "python.testing.cwd": "${workspaceFolder}"
+}

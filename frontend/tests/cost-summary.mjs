@@ -1,7 +1,16 @@
+/**
+ * Plain language: Check that delayed spending requests cannot restore an old conversation's
+ * totals or overwrite newer totals returned with an answer.
+ *
+ * Technical role: Export a delivery-suite helper that loads the cost controller through Vite
+ * and replaces fetch with manually resolved promises. Assert cancellation, stale-response
+ * handling, errors, and disposal offline.
+ */
+
 import assert from "node:assert/strict";
 
 export async function testCostSummary(server) {
-  const { createCostSummaryController } = await server.ssrLoadModule("/src/costSummary.ts");
+  const { createCostSummaryController } = await server.ssrLoadModule("/src/costs/costSummary.ts");
   const originalFetch = globalThis.fetch;
   const requests = [];
   const updates = [];

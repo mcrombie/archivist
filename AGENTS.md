@@ -264,7 +264,7 @@ network-backed fixtures without saying so first. Automatic paid retries are forb
 
 The project's recurring failure mode is documented and expected: **exciting work crowds out the tedious high-leverage work.** New reader modes, visual polish, and speculative retrieval changes are all more enjoyable than adjudicating a held-out cohort with known answers and running a harness.
 
-Concretely, this has already happened once. A generic multi-project upload-and-index stack exists in `src/web_api.py` and `src/web_project.py` — an architecturally satisfying generalization that was built while the evaluation was not. That is not a criticism of the code; it is the pattern, in evidence, in this repository.
+Concretely, this has already happened once. A generic multi-project upload-and-index stack exists in `backend/src/archivist/api/web_api.py` and `backend/src/archivist/services/web_project.py` — an architecturally satisfying generalization that was built while the evaluation was not. That is not a criticism of the code; it is the pattern, in evidence, in this repository.
 
 If you find yourself wanting to improve retrieval before it has been measured, that impulse is not a licence — but it is information. Write down what you wanted to change and why in the brief's completion notes. That list is the raw material for the post-baseline briefs, which respond to measured weaknesses rather than guessed ones. A change made before the baseline exists cannot be shown to have helped.
 
@@ -322,7 +322,7 @@ A question does not identify a run, and neither does a date. Every eval run reco
 
 **corpus manifest hash · gold-set version and hash · prompt version hash · generator model identity · judge model identity · retrieval parameters · commit hash · `working_tree` · `dirty_fingerprint` · dependency-lock hash**
 
-Runs of record require a **clean working tree**. A dirty run is permitted — exploration is the normal case — and records `"working_tree": "dirty"` plus `dirty_fingerprint`: SHA-256 over `git diff HEAD` concatenated with the contents of every untracked non-ignored file, in `git status --porcelain` order. Untracked content belongs in the fingerprint because a new source file otherwise changes behaviour while leaving the fingerprint unchanged. **A dirty run may never be cited as a run of record**, and may never appear in `docs/evaluation.md`.
+Runs of record require a **clean working tree**. A dirty run is permitted — exploration is the normal case — and records `"working_tree": "dirty"` plus `dirty_fingerprint`: SHA-256 over `git diff HEAD` concatenated with the contents of every untracked non-ignored file, in `git status --porcelain` order. Untracked content belongs in the fingerprint because a new source file otherwise changes behaviour while leaving the fingerprint unchanged. **A dirty run may never be cited as a run of record**, and may never appear in `docs/history/reports/early_manual_evaluation.md`.
 
 **Prefer immutable dated model snapshots and never invent one.** When the provider exposes a dated
 snapshot, request and record it. OpenAI's catalog currently exposes only the canonical current-
@@ -378,7 +378,7 @@ is unfavorable. Disclose recovered items and missing latency observations in the
 
 Every brief must convert the terms it tests into explicit, computable metrics before it can claim to pass. Prose like "accurate," "grounded," "relevant," "good synthesis," or "strong performance" is not an acceptance criterion.
 
-This is not hypothetical. The current `docs/evaluation.md` reaches verdicts of exactly that form — "High relevance," "Good synthesis," "Accurate citations," "✅ Strong performance" — across seven hand-picked queries, with no numbers, no denominators, and no gold set. It also asserts citation accuracy while printing only chunk IDs and paragraph ranges, never chunk text, so the claim is not checkable from the document even in principle. That file is the specimen this rule exists to prevent recurring, and Brief 6 replaces it.
+This is not hypothetical. The current `docs/history/reports/early_manual_evaluation.md` reaches verdicts of exactly that form — "High relevance," "Good synthesis," "Accurate citations," "✅ Strong performance" — across seven hand-picked queries, with no numbers, no denominators, and no gold set. It also asserts citation accuracy while printing only chunk IDs and paragraph ranges, never chunk text, so the claim is not checkable from the document even in principle. That file is the specimen this rule exists to prevent recurring, and Brief 6 replaces it.
 
 If a brief tests a behavior, it states the number: k for recall, the threshold that constitutes a hit, the rubric levels a judge may return, the agreement rate that qualifies a judge for use, the spread below which a delta is noise. A criterion that can't be computed can't fail, and a criterion that can't fail isn't testing anything.
 
@@ -410,7 +410,7 @@ contexts; it does not mean "only on one developer machine":
 - **Owner-authorized external annotation.** A declared question batch and the necessary private
   corpus material may be sent to an external annotation model only after the owner explicitly
   authorizes that provider, data scope, and operation. Follow
-  `docs/gold_annotation_prompt_claude.md`; keep the assistant blinded to Archivist outputs and
+  `docs/designs/gold_annotation/prompt.md`; keep the assistant blinded to Archivist outputs and
   development results. This narrow authorization is not permission for any other upload or model
   call.
 
@@ -446,7 +446,7 @@ Reader-facing page citations are edition-specific presentation metadata. Every p
 must name its edition profile (for example, `Typeset PDF (July 6, 2026), pp. 33-35`), and a new
 paperback, hardcover, or ebook profile must bind to its own source hash. Locator changes must not
 alter retrieval, source ordering, the `[Source N]` contract, or evaluation results. See
-`docs/public_demo_design.md`.
+`docs/history/designs/public_demo_design.md`.
 
 ## Defect log
 
@@ -495,34 +495,214 @@ preflight must reject a collection whose configuration disagrees with that manif
 space, embedding model, chunking, or distance threshold opens a new cohort and may require a new
 index; never infer or silently substitute those values.
 
+## Repository layout
+
+Python source is grouped under `backend/src/archivist/`; Python tests, operational scripts,
+`pyproject.toml`, and `uv.lock` live under `backend/`. Use explicit `archivist.<group>.<module>`
+imports. The root `.env`, private data directories, `fixtures/`, and private run records stay
+at their existing locations. `archivist.config.paths` owns the checkout-root calculation.
+See `docs/architecture/project_structure.md` for the task-to-file map and `backend/README.md` for entry points.
+
+The `data_access/` package owns archive file access, shared folder/collection naming, prepared
+passage loading, and the usage ledger. Use `archivist.data_access` imports. Keep file I/O in
+`archive_files.py` and shared naming in `archive_names.py`; preserve existing API field names
+and runtime data locations when reorganizing source modules.
+
+`services/archive_details.py` owns archive-description loading/saving, the built-in summary,
+and listing. Existing `web_project.py` entry points supply configured paths and callbacks;
+keep startup configuration there and avoid importing it back into the details module.
+
+`services/archive_setup.py` owns existing upload handling, available-ID selection, book-index
+detection, and document preparation. Its service entry points supply the projects directory,
+clock, and manifest-saving function. Keep parsing/chunking in the shared document helpers and
+embedding separate; this organization does not authorize expanding the deferred upload stack.
+
+`services/search_indexing.py` owns the existing embedding workflow and provider-error messages;
+`services/archive_search.py` owns the ordinary and semantic-only archive retrieval entry points.
+Keep their service entry-point signatures stable. `web_project.py` supplies configured paths,
+the embedding model, client factories, and callbacks without invoking them early. Preserve
+batch size, filtering, collection replacement, usage tracking, trace hashes, and failure order.
+Neither module imports the service back into itself. Retrieval primitives stay in the shared
+core; the built-in answer pipeline keeps its own preflight/coordination. Do not conflate the
+vector search index with book-index entry generation or expand either feature during a move.
+
+`services/book_index.py` owns candidate terms, existing-book-index lookup, and web entry
+generation. Its three `web_project.py` entry points retain their signatures and supply loaders,
+semantic search, existing-index search, the provider factory, and tracked response creation.
+Keep shared matching/context selection in the retrieval core and prompts/model settings with
+their existing owners. Preserve filtering, ordering, limits, conditional existing-index use,
+usage operation, and error order. This module does not import the service back into itself;
+moving the earlier development tools does not activate or expand Index Assistant Mode.
+
+`services/conversation_context.py` owns bounded history, resolver-input preparation, and the
+existing local/provider-backed follow-up resolvers. Keep resolver selection and the placement of
+corpus checks in `web_project.py`, and pass the provider client factory without constructing it early. Preserve
+the prompt, limits, user-text provenance, no-retry behavior, and cost-error propagation when moving code.
+
+`services/answer_materials.py` loads answer material, gathers trace identities, and calls the
+shared corpus checker. It returns `AnswerMaterials`, including a possibly failed integrity
+result; that record is not a certificate that checks passed. The standalone readiness operation
+retains its missing-manifest exception and avoids the question-only passage-file hash read.
+The question path passes missing manifest information to the checker as before. Preserve file
+selection, access/error order, object identities, trace fields, and the preflight timing boundary
+(checker only). `web_project.py` supplies configured paths/loaders/checker and retains early
+answers, progress events, resolver/strategy selection, and provider creation decisions. The new
+module does not import the service/API or duplicate integrity rules.
+
+`answering/answer_run_details.py` owns the four generation-report builders. The service imports
+the help/prepared builders; the current workflow imports the authored/character builders.
+Keep reporting field names/values and metadata fingerprints stable;
+strategy, length, validation, and fallback decisions remain with their existing owners. These
+helpers describe supplied outcomes and do not independently establish historical accuracy.
+
+`answering/retrieved_answer_workflow.py` owns the current retrieval-authored workflow, including
+its narrow character-social branch, answer-length selection, provider deadlines, and fallbacks.
+`web_project.py` delegates material loading/checking to `services/answer_materials.py` and retains
+resolver/strategy selection, product help, prepared answers, and startup configuration.
+It calls `run_retrieved_answer` by its implementation name and supplies the client factory
+without invoking it early. Keep the historical `application_compiled` request option unchanged;
+an internal function name is distinct from an API field or recorded policy identity.
+The workflow uses the shared retrieval core and does not import the service or API. Preserve
+cost-stop propagation, one-call/no-retry behavior, source ordering, and progress events. Tests
+replace workflow dependencies in their owning module; keep assertions and fake behavior intact.
+
+`api/development_sources.py` owns full-text development source payloads, citation labels, and
+display grouping. `development_routes.py` imports its builder directly; `web_project.source_payload`
+remains for existing repository callers. Import other presentation helpers from their owner.
+Keep the module independent of application setup and preserve
+source numbering. Public source disclosure remains in `api/public_sources.py`; do not substitute
+the unrestricted development builder on the public path or turn display grouping into retrieval.
+
+`api/web_api.py` remains the server entry point and exposure selector. Development routes,
+preflight, and dispatch live in `api/development_routes.py`; public routes, middleware,
+readiness, spend/disclosure checks, and request state live in `api/public_routes.py`.
+`api/answer_options.py` owns the shared answer predicates, feature flags, mode metadata,
+and strategy-availability check. Neither route module imports the other or `web_api`.
+Keep development registration order and public fallback order stable. Each public app gets
+its own request gate; the existing development app remains a singleton at the entry point.
+Retained compatibility imports in `web_api` support known repository callers. New code should
+import the owning module; replace/mock dependencies in that owner. Do not restore unused
+reexports merely to reproduce the old module's namespace. Keep test assertions intact when
+updating replacement locations.
+
+`api/request_models.py` owns incoming request fields, defaults, and validators, keeping the
+development/public models distinct. `api/progressive_delivery.py` owns stream framing,
+heartbeats, safe errors, timing, retained worker tasks, and gate-lease cleanup. Existing
+`web_api` names with repository callers remain available through direct imports. Keep route preflight and disclosure
+checks in the respective route modules and exposure selection at the entry point; neither
+extracted module imports the application back into itself. Preserve request contracts, ordered stream messages,
+the existing timing logger/payload, and release a public slot only after worker and stream
+both finish. A browser disconnect must not cancel an already-running answer worker.
+
+Frontend components have individual files grouped by feature. `frontend/src/App.tsx` owns
+startup; `frontend/src/chat/ConversationScreen.tsx` coordinates the page, and `chat/useConversation.ts`
+owns conversation state and the request/retry lifecycle. Keep shared helpers
+near their feature and use direct imports. Earlier tools under `frontend/src/archive-tools/` remain
+outside the current App navigation. See `docs/architecture/frontend_components.md`.
+
+Name frontend components for the UI role they render: `*Screen` for a complete view, `*Panel`
+for a section, `*Card` for an individual item, and specific names such as `*Button`, `*Banner`,
+`*Header`, `*Select`, `*Indicator`, `*Sheet`, or `*Drawer` for smaller pieces. Keep component
+exports and filenames aligned. `App.tsx` and `main.tsx` retain their conventional root/startup
+names; hooks use `use*`, and non-rendering `.ts` modules use responsibility names without UI
+suffixes. Backend modules likewise describe their service, data, or HTTP responsibility.
+
+Use `handle*Submit` for form-event handlers, `submitQuestion` for the conversation action, and
+`requestAnswer`/`streamAnswer` for HTTP delivery. The older archive-tool screens live in
+`frontend/src/archive-tools/`; `projects/` is reserved for private runtime material and is ignored
+by Git. Appearance definitions live in `appearance/themes.ts`, while existing theme IDs,
+the `data-vibe` CSS attribute, event strings, request fields, and persisted keys remain stable.
+
+`frontend/src/api/ndjson.ts` decodes progressive HTTP bodies into JSON values. Keep UTF-8 buffering,
+line/frame limits, ordered awaited callbacks, cancellation on errors, and reader-lock release
+there. `api/client.ts` owns protocol validation and request handling; `chat/delivery.ts` owns
+the saved delivery preference and waiting-time formatting. The API layer does not import chat
+presentation helpers.
+
+Do not rewrite frozen Git-path allowlists, sealed artifacts, or historical measurements to
+make them resemble the new layout. Source hashes change when files/imports move; this tree
+must never be relabeled as an unchanged frozen candidate. The existing root virtual environment
+may be reused through `UV_PROJECT_ENVIRONMENT`; normal new setup creates `backend/.venv`.
+
 ## Offline verification
 
 From the repository root, the current complete offline verification sequence is exactly:
 
 ```powershell
-uv run ruff check src tests scripts
-uv run pytest
+uv run --project backend ruff check backend/src backend/tests backend/scripts
+uv run --project backend pytest backend/tests
 Set-Location frontend
 npm run test:delivery
 npm run test:modes
+npm run test:onboarding
+npm run test:settings
+npm run test:conversation
 npm run build
 Set-Location ..
 ```
 
 These commands must not make OpenAI calls or require an API key. Run the smallest focused tests
 while iterating, then this complete sequence before handing off a broad backend/frontend change.
+Keep the backend suite and frontend build sequential: API tests can serve `frontend/dist/assets`,
+which Vite temporarily replaces during a build. Running them together can cause a spurious
+missing-assets failure.
+The settings, onboarding, and conversation suites mount React in jsdom with mocked API responses
+and streams; keep them offline. Stateful
+frontend refactors should preserve both existing turn snapshots and future-setting behavior.
 If the suite cannot run because of an environment or filesystem failure, report that distinction;
 do not describe an unrun check as passing. Live Render/Cloudflare behavior, paid model behavior,
 and provider streaming require separately authorized smoke tests and are not proven offline.
 
 ## Documentation duties
 
+Documentation is organized by purpose and status. Start at `docs/README.md`: current operating
+guides live under `docs/guides/`, maintained explanations under `docs/architecture/`, pending
+proposals under `docs/designs/`, and dated decisions under `docs/history/`. The development
+journal is `docs/history/BLOGNOTES.md`. Keep the `docs/` root limited to its README and purpose
+directories; do not accumulate loose reports or compatibility pointer pages there. Human-written
+evaluation accounts live under `docs/history/reports/`; generated result/cost files live under
+`docs/evidence/`. The optional annotation prompt is `docs/designs/gold_annotation/prompt.md`.
+Preserve sealed artifact and canonical prompt contents. An authorized documentation relocation
+may move files and rebase narrative Markdown links, while keeping observations, historical
+commands, recorded identities, and frozen Git-path allowlists intact. Verify content hashes for
+artifacts and prompts, update live consumers, and distinguish their new paths from historical
+paths recorded in old manifests. A report about a sealed run is not itself automatically a
+hash-bound run artifact; assess that distinction before treating its location as immutable.
+When moving ordinary documentation, update relative links and distinguish historical commands
+from instructions for the current checkout. Keep the root README focused on current navigation
+and setup, with historical measurements linked from the history index.
+
+### Readable source-file introductions
+
+Maintain a short introduction at the top of meaningful handwritten application files, tests,
+scripts, stylesheets, and comment-capable configuration files. Add it for new files and update
+it when responsibilities change:
+
+- **Plain language:** explain the job the file does, why the application needs it, and where it
+  fits in the user's question or another operation. Use familiar words and explain necessary terms.
+- **Technical role:** retain the important interfaces, data structures, algorithms, and limits
+  that a programmer needs to understand. Describe actual guarantees without overstating them.
+- Use a Python module docstring before imports, a leading block comment in TypeScript/React,
+  or the appropriate comment syntax for styles/configuration. Preserve shebangs, encoding
+  declarations, license notices, and the HTML doctype. JSON and lockfiles need no added header.
+  Usually five to twelve lines are enough; preserve useful existing notes and keep the header in
+  sync with the code. Describe what tests check and what tools read/write or call externally;
+  distinguish historical evaluation tooling from the current product path. Do not replace
+  substantive explanations with generic boilerplate.
+- Do not modify generated files, canonical prompts, sealed artifacts, or locked contracts just
+  to apply this convention. Empty package markers do not need artificial explanations.
+
+See `docs/guides/file_introductions.md` for examples. The owner's learning goal includes technical
+understanding; plain language complements the technical explanation rather than removing it.
+
+### Keeping documentation synchronized
+
 Keep documentation synchronized as part of the change, not as a later archaeology project:
 
 - update `README.MD` when setup, public behavior, modes, architecture, or verification commands
   change;
 - update `ROADMAP.md` when a milestone changes status, ordering, dependency, or acceptance gate;
-- append `BLOGNOTES.md` for major development decisions, measurements, launches, reversals, and
+- append `docs/history/BLOGNOTES.md` for major development decisions, measurements, launches, reversals, and
   lessons worth preserving for the eventual public account;
 - update `DEFECTS.md` for contract changes, contamination, privacy failures, cohort mistakes,
   underspecified mechanics, and resolved defects; and
