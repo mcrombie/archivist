@@ -1,3 +1,10 @@
+# Plain language: Keep selected evaluation JSON files using the same line endings on different
+# computers so their saved bytes remain predictable.
+#
+# Technical role: Assign Git text/eol=lf attributes to the explicitly listed fixture paths.
+# These rules control normalization; they do not validate artifact contents or authorize
+# changing sealed records.
+
 fixtures/corpus_manifest.json text eol=lf
 fixtures/development_question_registry.json text eol=lf
 fixtures/gold_set.json text eol=lf

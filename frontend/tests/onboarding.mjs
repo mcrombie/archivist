@@ -1,14 +1,26 @@
+/**
+ * Plain language: Check how introductory guidance is saved and connected to the conversation
+ * interface without interrupting the reader's first visit.
+ *
+ * Technical role: Use Vite-loaded onboarding helpers, memory storage, and source/CSS assertions
+ * to test state transitions, replay hooks, source-tip behavior, and UI wiring. Mounted
+ * interaction coverage lives in the separate onboarding interaction suite.
+ */
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { createServer } from "vite";
 
-const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+const screenSource = readFileSync(new URL("../src/chat/ConversationScreen.tsx", import.meta.url), "utf8");
+const composerSource = readFileSync(new URL("../src/chat/ConversationComposer.tsx", import.meta.url), "utf8");
+const settingsSource = readFileSync(new URL("../src/chat/ConversationSettingsPanel.tsx", import.meta.url), "utf8");
+const turnSource = readFileSync(new URL("../src/chat/ConversationTurnCard.tsx", import.meta.url), "utf8");
 const tourSource = readFileSync(
-  new URL("../src/OnboardingTour.tsx", import.meta.url),
+  new URL("../src/onboarding/OnboardingTour.tsx", import.meta.url),
   "utf8"
 );
-const tourCss = readFileSync(new URL("../src/onboarding.css", import.meta.url), "utf8");
+const tourCss = readFileSync(new URL("../src/onboarding/onboarding.css", import.meta.url), "utf8");
 
 const server = await createServer({
   appType: "custom",
@@ -32,24 +44,24 @@ function memoryStorage(initial = {}) {
 }
 
 try {
-  const onboarding = await server.ssrLoadModule("/src/onboarding.ts");
-  await server.ssrLoadModule("/src/OnboardingTour.tsx");
+  const onboarding = await server.ssrLoadModule("/src/onboarding/onboarding.ts");
+  await server.ssrLoadModule("/src/onboarding/OnboardingTour.tsx");
 
-  assert.match(appSource, /Cradle of the Empire: A Big History of Virginia/);
-  assert.match(appSource, /Archivist searches this\s+book/);
-  assert.match(appSource, /not the open\s+web/);
+  assert.match(screenSource, /Cradle of the Empire: A Big History of Virginia/);
+  assert.match(screenSource, /Archivist searches this\s+book/);
+  assert.match(screenSource, /not the open\s+web/);
   assert.doesNotMatch(
-    appSource,
+    screenSource,
     /shouldAutoStartOnboarding/,
     "the opening screen must not interrupt a first visit with the tour"
   );
-  assert.match(appSource, /How Archivist works/);
-  assert.match(appSource, /openOnboardingReplay\(event\.currentTarget\)/);
-  assert.match(appSource, /replayInvoker=\{onboardingInvokerRef\.current\}/);
-  assert.match(appSource, /showSourcesTip=\{turn\.id === sourcesTipTurnId\}/);
-  assert.match(appSource, /data-onboarding-target="sources"/);
+  assert.match(screenSource, /How Archivist works/);
+  assert.match(screenSource, /openOnboardingReplay\(event\.currentTarget\)/);
+  assert.match(screenSource, /replayInvoker=\{onboardingInvokerRef\.current\}/);
+  assert.match(screenSource, /showSourcesTip=\{turn\.id === sourcesTipTurnId\}/);
+  assert.match(turnSource, /data-onboarding-target="sources"/);
   assert.deepEqual(
-    [...appSource.matchAll(/data-onboarding-target="(ask|perspective|settings)"/g)]
+    [...[composerSource, settingsSource].join("\n").matchAll(/data-onboarding-target="(ask|perspective|settings)"/g)]
       .map((match) => match[1]),
     ["ask", "settings"],
     "the tour should spotlight only the question box and Settings, not the advanced perspective"
@@ -67,7 +79,7 @@ try {
   assert.match(tourSource, /replay && replayInvoker/);
   assert.match(tourSource, /Step \{numberedStep\} of \{numberedStepCount\}/);
   assert.doesNotMatch(tourSource, /\bfetch\s*\(|\baskQuestion\s*\(/);
-  assert.doesNotMatch(appSource.match(/function openOnboardingReplay[\s\S]*?\n  }/)?.[0] ?? "", /askQuestion/);
+  assert.doesNotMatch(screenSource.match(/function openOnboardingReplay[\s\S]*?\n  }/)?.[0] ?? "", /requestAnswer/);
 
   assert.match(tourCss, /@media \(max-width: 640px\)/);
   assert.match(tourCss, /@media \(forced-colors: active\)/);

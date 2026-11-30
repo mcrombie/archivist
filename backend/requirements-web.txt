@@ -1,0 +1,15 @@
+# Plain language: List the Python packages for a web-runtime installation that uses a
+# requirements file.
+#
+# Technical role: Provide unpinned pip requirement names for the web service. The main uv
+# project and its locked dependency resolution are defined separately in pyproject.toml and
+# uv.lock.
+
+chromadb
+fastapi
+httpx
+openai
+pypdf
+python-dotenv
+python-multipart
+uvicorn

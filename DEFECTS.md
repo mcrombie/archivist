@@ -47,6 +47,69 @@ number back needs to find them.
 
 Entries below, most recent first.
 
+## [2026-11-30] Evaluation source identity confused current and historical paths
+Phase/Brief: Owner-authorized commit-readiness fixes after the structural refactor.
+Symptom: Both v3/v4 source inventories raised FileNotFoundError for the removed storage package.
+         Their Git lookups also used relocated filenames against historical product trees.
+Cause: Other — the migration treated current filesystem locations and recorded Git paths as
+       interchangeable. Existing evaluation tests did not exercise the real source inventory.
+Resolution and verification: Added explicit historical-to-current path maps. Filesystem hashes
+         now read data_access files under the original recorded keys. The v3 product guard
+         compares current files with original Git locations; v4 reads frozen product blobs and
+         current HEAD blobs through their respective maps. Missing or changed source still fails;
+         no old-path fallback can silently substitute another file. Ten offline regression cases
+         cover the real inventory, synthetic Git histories, tampering, and missing paths. The
+         original key sets/order match the pre-migration source. The current checkout remains
+         rejected as the frozen v3 candidate. No sealed artifact, allowlist, or cohort was changed.
+
+## [2026-11-28] Documentation preservation rule unnecessarily kept loose files
+Phase/Brief: Owner-authorized completion of the documentation layout.
+Symptom: The first organization pass left reports, cost artifacts, and a canonical prompt
+         loose under `docs/`, along with two navigation pointers. The documentation rule
+         treated preservation of contents as requiring preservation of every file location.
+Cause: Other — the rule conflated historical identity with current navigation, obscuring which
+       paths were frozen Git references and which were live filesystem dependencies.
+Resolution and verification: Moved nine files into purpose directories and retired the two
+         pointers. Six moved files retain exact bytes; three narrative reports differ only in
+         Markdown link destinations, with their command blocks unchanged. Existing protected
+         artifact/input/prompt/dependency hashes match the pre-change snapshot. Updated the
+         annotation tool's three live prompt references and left frozen Git allowlists intact.
+         The 36 affected tests and Ruff pass. A network-blocked synthetic CLI check verifies the
+         default prompt, original prompt hash, generated metadata, and handoff path. Its initial
+         sandbox temporary-folder PermissionError was resolved by rerunning with normal local
+         filesystem access. Local documentation links and anchors resolve. No evaluation was rerun.
+
+## [2026-11-28] Current navigation mixed with historical plans; verification shared build assets
+Phase/Brief: Owner-authorized documentation organization and explanatory source introductions.
+Symptom: Current entry points mixed setup instructions with old paths, plans, and completed
+         evaluation chronology. During verification, one API test failed while the concurrent
+         frontend build temporarily replaced `frontend/dist/assets`.
+Cause: Other — documentation roles were unclear; backend tests and the frontend build shared
+       a mutable assets directory and should not have been run concurrently.
+Resolution and verification: Organized ordinary prose by purpose/status, added indexes and
+         historical path guidance, and kept protected records unchanged. Added the source-header
+         convention to AGENTS.md and examples to eight main source files. Documented sequential
+         backend/build checks; no application logic changed. Local Markdown targets and index
+         anchors resolve, 57 protected-file hashes match, and source comparisons show only
+         comments/docstrings changed. Ruff and frontend checks/build passed; after the build
+         finished, the backend suite passed 1,725 tests with one intentional live-test skip.
+
+
+## [2026-11-28] Source layout depended on module depth
+Phase/Brief: Owner-authorized repository organization and learning migration.
+Symptom: Moving existing Python modules beneath responsibility folders would make their
+         `Path(__file__).resolve().parent.parent` calculations point inside the new source tree.
+         Bare imports, tool paths, prompt loading, and source-identity paths also referenced
+         the former flat layout.
+Cause: Other ? filesystem/import coupling exposed by an authorized structural change.
+Resolution and verification: Centralized the checkout root, moved prompt resources with their
+         loaders, used explicit package imports, and updated current tooling and identity paths.
+         Existing data locations, environment overrides, logger names, policy logic, dependency
+         versions, and frozen historical Git-path allowlists remain unchanged. All 1,722
+         previously passing tests still pass, plus three path-invariance regressions; one
+         live test remains intentionally skipped. Ruff and frontend checks/build pass, with
+         unchanged built JavaScript/CSS asset hashes. Historical artifacts were not rewritten.
+
 **Historical-status note.** Older entries are preserved as a chronology of the rules and failures
 that governed work at the time. Any older statement that G007 reader quality could veto a broader
 cohort was superseded by the 2026-07-30 contract event below. Any older statement that a formal run
