@@ -13,8 +13,14 @@ services:
     region: virginia
     numInstances: 1
     autoDeployTrigger: off
-    buildCommand: uv sync --project backend --frozen --no-dev && cd frontend && npm ci && npm run build
-    startCommand: uv run --project backend uvicorn archivist.api.web_api:app --app-dir backend/src --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    # Render detects uv only beside a root-level uv.lock; ours belongs to backend/.
+    # Invoke the installed Python module to bypass Render's unavailable uv wrapper.
+    buildCommand: >-
+      python -m pip install "uv==$UV_VERSION" &&
+      python -m uv sync --project backend --frozen --no-dev &&
+      cd frontend && npm ci && npm run build
+    # Start the already-built environment directly; startup needs no package manager.
+    startCommand: backend/.venv/bin/python -m uvicorn archivist.api.web_api:app --app-dir backend/src --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
     healthCheckPath: /api/live
     disk:
       name: archivist-private-data

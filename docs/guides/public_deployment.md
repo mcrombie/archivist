@@ -38,6 +38,40 @@ The repository-root `render.yaml` is the source of truth for the service configu
 deploys are disabled initially so a source-code push cannot unexpectedly replace the running
 version.
 
+## Build and start after the folder refactor
+
+Keep Render's **Root Directory** unset (the repository root). This service needs both
+`backend/` and `frontend/`, plus root-level fixtures. Render excludes files outside a configured
+[root directory](https://render.com/docs/monorepo-support).
+
+Render [automatically installs uv](https://render.com/docs/uv-version) only when `uv.lock` is
+in the service root. Our lockfile lives at `backend/uv.lock`, so setting `UV_VERSION` alone
+does not install the tool. The build command in `render.yaml` installs the pinned version
+explicitly through Python's package installer, then calls `python -m uv` to avoid Render's
+unavailable `uv` wrapper:
+
+```sh
+python -m pip install "uv==$UV_VERSION" && python -m uv sync --project backend --frozen --no-dev && cd frontend && npm ci && npm run build
+```
+
+Keep `UV_VERSION` at the version declared in `render.yaml` (currently `0.11.7`). The sync
+command creates `backend/.venv`; leave `UV_PROJECT_ENVIRONMENT` unset on Render so that
+the build and start commands agree on that location. Local reuse of a root `.venv` is a
+separate development convenience.
+
+The start command uses the built environment directly, without installing dependencies again:
+
+```sh
+backend/.venv/bin/python -m uvicorn archivist.api.web_api:app --app-dir backend/src --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+```
+
+For an existing service, commit the fix to the linked deployment branch (`main` for the
+December 1 failure), then confirm that Render's Build Command and Start Command match
+`render.yaml`. A source push does not by itself establish that the Blueprint settings were
+synchronized or that a manual deployment succeeded. Deploy the updated commit and check
+`/api/live`, `/api/health`, and `/api/version` against the expected release. This configuration
+fix does not require reseeding the private disk or running a paid question.
+
 ## Files that stay private
 
 Never commit or upload these files as source:

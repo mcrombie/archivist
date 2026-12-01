@@ -5656,3 +5656,25 @@ The preservation audit accounts for the current source, prompt, fixture, and his
 this entry is appended without rewriting previous journal bytes. The owner's actual staging
 index remains empty. The refactor is ready for the owner's manual commit on
 corpus/published-first-edition-2026; no project commit, push, or deployment was performed here.
+
+
+## 2026-12-01 - Repair Render's dependency-tool setup after the folder refactor
+
+The owner's manual deployment of merge commit e144114 stopped with uv: command not found.
+The merge contains the refactor; this was not an outdated branch. Render enables uv from a
+root-level uv.lock, while our reorganized project keeps that lockfile in backend/. The local
+checks had an installed uv executable, so they did not exercise this hosting assumption.
+A folder move can preserve application behavior while changing a deployment tool's discovery.
+
+The Render build now installs the pinned uv version explicitly through Python's pip and uses
+python -m uv to bypass Render's unavailable wrapper. Startup uses the built backend/.venv
+Python directly. The deployment guide explains keeping the service at the repository root,
+matching build/start settings, and verifying the released commit. Application source, the
+lockfile, private runtime data, and answer behavior were not changed.
+
+Verification: YAML and Bash syntax checks pass. Offline shell stubs confirm command ordering,
+the frontend working directory, and stopping when installation fails. An offline uv 0.11.7
+dry run accepts the frozen lock and selects backend/.venv; it installs or downloads nothing.
+Only the build and start settings differ in the parsed service configuration. These checks do
+not establish a successful Render deployment. Changes are left for the owner's manual commit,
+push, and deployment; no live question, provider call, or private-disk operation was performed.

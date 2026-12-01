@@ -47,6 +47,22 @@ number back needs to find them.
 
 Entries below, most recent first.
 
+## [2026-12-01] Backend layout stopped Render from installing uv
+Phase/Brief: Deployment troubleshooting after the structural refactor.
+Symptom: The owner's Render deploy of merge commit e144114 stopped before dependency setup
+         with `/home/render/envwrappers/uv: line 100: uv: command not found`.
+Cause: Other — moving the lockfile to backend/ removed Render's root-level uv detection
+       signal. Updating the project paths in the build command did not install the tool itself.
+       Local verification reused an installed uv binary and did not cover that hosting assumption.
+Resolution and verification: The build now installs the pinned UV_VERSION through Python's pip
+         and invokes `python -m uv`; startup runs backend/.venv/bin/python directly. YAML and
+         Bash syntax checks pass. Offline command stubs verify install/sync/frontend ordering,
+         frontend working directory, and stopping on installer failure. An offline uv 0.11.7
+         dry run accepts the frozen lock and selects backend/.venv. Only build/start settings
+         change; application source, dependencies, disk, and public limits are unchanged.
+         The deployment guide explains the root-directory requirement and manual rollout.
+         No production deployment or package download was performed; hosted success is pending.
+
 ## [2026-11-30] Evaluation source identity confused current and historical paths
 Phase/Brief: Owner-authorized commit-readiness fixes after the structural refactor.
 Symptom: Both v3/v4 source inventories raised FileNotFoundError for the removed storage package.
