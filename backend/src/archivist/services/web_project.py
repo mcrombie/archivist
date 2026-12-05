@@ -172,6 +172,8 @@ def _elapsed_ms(start_ns: int) -> float:
     return round(max(0, perf_counter_ns() - start_ns) / 1_000_000, 3)
 
 
+# Question trail, step 28 of 34 helper: attach supplied timings to an existing answer result.
+# Early-answer branches can reach this helper before the ordinary manuscript workflow.
 def _with_stage_timings(
     result: AnswerModeResult,
     **stage_timings_ms: float,
@@ -187,6 +189,7 @@ def _with_stage_timings(
     return replace(result, diagnostics=diagnostics)
 
 
+# Question trail, step 28 of 34 helper: attach the selected mode's metadata before returning to the API.
 def _with_archivist_mode_metadata(
     result: AnswerModeResult,
     archivist_mode: ArchivistMode | str,
@@ -414,10 +417,13 @@ def build_conversation_query_input(
     return conversation_context.build_conversation_query_input(question, history)
 
 
+# Question trail, step 11 of 34 wrapper (other answering paths): Supply the resolver's dependencies.
 def resolve_conversation_turn(
     question: str,
     history: Sequence[Mapping[str, object]],
 ) -> ResolvedTurn:
+    # Question trail, step 11 of 34 call: conversation_context.resolve_conversation_turn is defined in
+    # backend/src/archivist/services/conversation_context.py.
     return conversation_context.resolve_conversation_turn(
         question, history, openai_client=openai_client
     )
@@ -432,10 +438,13 @@ def resolve_conversation_query(
     )
 
 
+# Question trail, step 11 of 34 wrapper (current built-in RAG): Delegate local follow-up resolution.
 def resolve_application_compiled_turn(
     question: str,
     history: Sequence[Mapping[str, object]],
 ) -> ResolvedTurn:
+    # Question trail, step 11 of 34 call: conversation_context.resolve_application_compiled_turn
+    # is defined in backend/src/archivist/services/conversation_context.py.
     return conversation_context.resolve_application_compiled_turn(question, history)
 
 
@@ -540,6 +549,9 @@ def answer_project_question_legacy(
     return response.output_text, final_chunks
 
 
+# Question trail, step 9 of 34: Receive the question and answer options from the API layer.
+# Coordinate the selected answering path and return its answer, status, and source
+# chunks. The public caller then applies its own checks before releasing those details.
 def answer_project_question_result(
     project_id: str,
     question: str,
@@ -592,6 +604,7 @@ def answer_project_question_result(
         and resolved_turn is None
         and is_product_help_question(question, has_history=bool(history))
     ):
+        # Question trail branch: direct product help returns before step 10, without corpus/model work.
         # A bounded question about the product has one stable, application-owned
         # answer. It must remain available without corpus loading, retrieval, or a
         # provider call, and it must not borrow a fictional character biography.
@@ -612,6 +625,9 @@ def answer_project_question_result(
             answer_strategy_version=AUTHORED_RESPONSE_POLICY_VERSION,
             resolved_question_text=question.strip(),
         )
+        # Question trail, step 28 of 34 early return: _with_stage_timings and
+        # _with_archivist_mode_metadata are defined above in this file,
+        # backend/src/archivist/services/web_project.py. This branch rejoins the API return.
         return _with_stage_timings(
             _with_archivist_mode_metadata(result, selected_mode),
             answer_generation=0.0,
@@ -620,6 +636,7 @@ def answer_project_question_result(
         )
 
     prepared = (
+        # Question trail branch: an enabled prepared answer can return before step 10.
         prepared_answer_for(
             question,
             archivist_mode=selected_mode,
@@ -662,6 +679,9 @@ def answer_project_question_result(
             resolved_question_text=question.strip(),
         )
         emit_progress(progress_callback, AnswerProgressStage.VALIDATING_ANSWER)
+        # Question trail, step 28 of 34 early return: _with_stage_timings and
+        # _with_archivist_mode_metadata are defined above in this file,
+        # backend/src/archivist/services/web_project.py. This branch rejoins the API return.
         return _with_stage_timings(
             _with_archivist_mode_metadata(result, selected_mode),
             answer_generation=0.0,
@@ -672,6 +692,7 @@ def answer_project_question_result(
     # Custom projects do not yet persist the independent per-chunk identity
     # manifest required to certify a whole-corpus absence. Keep their established
     # behavior until project ingestion writes that snapshot.
+    # Question trail branch: custom projects use the legacy path below, not steps 10-27.
     if project_id != "current":
         if rag_policy != EVIDENCE_PLANNED_POLICY:
             raise ValueError(
@@ -697,12 +718,17 @@ def answer_project_question_result(
             evidence_decision="legacy_unclassified",
             diagnostics={},
         )
+        # Question trail, step 28 of 34 early return: _with_stage_timings and
+        # _with_archivist_mode_metadata are defined above in this file,
+        # backend/src/archivist/services/web_project.py. This branch rejoins the API return.
         return _with_stage_timings(
             _with_archivist_mode_metadata(result, selected_mode),
             total=_elapsed_ms(answer_run_started_ns),
         )
 
     emit_progress(progress_callback, AnswerProgressStage.CHECKING_CORPUS)
+    # Question trail, step 10 of 34 call: load_answer_materials is defined in
+    # backend/src/archivist/services/answer_materials.py. Load/check the built-in corpus materials.
     materials = answer_materials.load_answer_materials(
         project_id,
         data_root=DATA_ROOT,
@@ -712,12 +738,18 @@ def answer_project_question_result(
         load_project_chunks=load_project_chunks,
         preflight_answer_corpus=preflight_answer_corpus,
     )
+    # Question trail, step 11 of 34: Reuse an already-resolved turn, or use conversation
+    # history to clarify this question when the corpus check passed. If it failed,
+    # keep the original question; the answering workflow will handle that failure.
     resolution_started_ns = perf_counter_ns()
     emit_progress(progress_callback, AnswerProgressStage.RESOLVING_QUESTION)
     turn = resolved_turn
     if turn is None:
         turn = (
             (
+                # Question trail, step 11 of 34 calls: resolve_application_compiled_turn and
+                # resolve_conversation_turn are wrappers defined above in this file,
+                # backend/src/archivist/services/web_project.py. Follow the selected wrapper.
                 resolve_application_compiled_turn(question, history)
                 if application_compiled
                 else resolve_conversation_turn(question, history)
@@ -730,6 +762,8 @@ def answer_project_question_result(
         )
     conversation_resolution_ms = _elapsed_ms(resolution_started_ns)
     if application_compiled:
+        # Question trail, step 12 of 34 call: run_retrieved_answer is defined in
+        # backend/src/archivist/answering/retrieved_answer_workflow.py. Pass the turn and materials.
         result = run_retrieved_answer(
             original_question=question,
             resolved_turn=turn,
@@ -746,6 +780,7 @@ def answer_project_question_result(
             progress_callback=progress_callback,
             checked_claim_callback=checked_claim_callback,
         )
+    # Question trail branch: Full Context and the historical policy below are alternative workflows.
     elif selected_strategy is AnswerStrategy.FULL_CONTEXT:
         client = openai_client() if materials.integrity.passed else object()
         # n_results has no referent here: full context has no retrieval depth to
@@ -807,6 +842,9 @@ def answer_project_question_result(
                 else {}
             ),
         )
+    # Question trail, step 28 of 34 return: attach settings metadata and elapsed times.
+    # _with_archivist_mode_metadata and _with_stage_timings are defined above in
+    # backend/src/archivist/services/web_project.py. Return to the API wrapper (step 29).
     return _with_stage_timings(
         _with_archivist_mode_metadata(result, selected_mode),
         preflight=materials.preflight_ms,

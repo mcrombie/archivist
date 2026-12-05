@@ -241,6 +241,9 @@ def _ndjson_line(frame: Mapping[str, object]) -> str:
     )
 
 
+# Question trail, step 30 of 34 transport (Progressive): this wrapper is set up at step 7,
+# runs the answer worker, forwards progress/eligible checked claims, and finally
+# sends its result or safe error as NDJSON. It does not run a second answer pipeline.
 def _progressive_answer_response(
     worker: Callable[
         [ProgressCallback, CheckedClaimCallback, ProviderStreamMilestoneCallback],
@@ -313,6 +316,8 @@ def _progressive_answer_response(
 
         async def execute_worker() -> None:
             try:
+                # Progressive setup: worker is the callback supplied by the selected route
+                # in api/public_routes.py or api/development_routes.py. It enters step 8.
                 result = await asyncio.to_thread(
                     worker,
                     progress_callback,
@@ -438,6 +443,8 @@ def _progressive_answer_response(
                     break
                 timing.mark_terminal("complete")
                 stream_outcome = "complete"
+                # Question trail, step 30 of 34 final delivery: frame is defined above in this
+                # function. Serialize the released result for streamAnswer in frontend/src/api/client.ts.
                 yield frame("complete", result=dict(result))
                 break
         finally:

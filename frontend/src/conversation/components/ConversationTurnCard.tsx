@@ -6,19 +6,19 @@
  * actions to the parent and source presentation to the sources components.
  */
 
-import { answerPolicyLabel } from "../api/client";
-import type { ProgressiveCheckedClaim } from "../api/client";
-import { formatTurnCost } from "../costs/costDisplay";
-import { answerFacetSummary } from "../modes/answerFacets";
-import { archivistModeSummary, authoredFallbackNotice, modeHasOverrides } from "../modes/modes";
-import { ProgressStatusIndicator } from "../shared/ProgressStatusIndicator";
-import { CitationText } from "../sources/CitationText";
-import { GroupedSourcesPanel } from "../sources/GroupedSourcesPanel";
-import { CitedTextPanel } from "../sources/CitedTextPanel";
-import { PublicSourcesPanel } from "../sources/PublicSourcesPanel";
-import { isPublicSource } from "../sources/sourceNavigation";
-import type { ChatTurn } from "./conversation";
-import { formatProgressiveElapsed } from "./delivery";
+import { answerPolicyLabel } from "../../api/client";
+import type { ProgressiveCheckedClaim } from "../../api/client";
+import { formatTurnCost } from "../../costs/costDisplay";
+import { answerFacetSummary } from "../../modes/answerFacets";
+import { archivistModeSummary, authoredFallbackNotice, modeHasOverrides } from "../../modes/modes";
+import { ProgressStatusIndicator } from "../../shared/ProgressStatusIndicator";
+import { CitationText } from "../../sources/CitationText";
+import { GroupedSourcesPanel } from "../../sources/GroupedSourcesPanel";
+import { CitedTextPanel } from "../../sources/CitedTextPanel";
+import { PublicSourcesPanel } from "../../sources/PublicSourcesPanel";
+import { isPublicSource } from "../../sources/sourceNavigation";
+import type { ChatTurn } from "../behavior/conversationData";
+import { formatProgressiveElapsed } from "../behavior/answerDelivery";
 import {
   AlertCircle,
   BookOpen,
@@ -52,6 +52,8 @@ function groupedProgressiveClaims(claims: readonly ProgressiveCheckedClaim[]) {
   return groups;
 }
 
+// Question trail, step 33 of 34 entry: render the supplied pending, failed, or completed turn.
+// A completed answer reaches step 34; Complete waiting labels are timed UI messages.
 export function ConversationTurnCard({
   turn,
   turnNumber,
@@ -133,6 +135,8 @@ export function ConversationTurnCard({
 
         {turn.status === "pending" && turn.responseDelivery === "complete" ? (
           <div className="archivist-thinking">
+            {/* Within step 33: ProgressStatusIndicator is defined in frontend/src/shared/.
+                These waiting labels advance on a timer, not on actual server stage messages. */}
             <ProgressStatusIndicator messages={QUESTION_STEPS} />
             <p>{turnNumber > 1 ? "Following the thread and preparing a response." : "Preparing the response that best fits your question."}</p>
           </div>
@@ -301,6 +305,8 @@ export function ConversationTurnCard({
               <span className="sr-only" role="status">Archivist's answer is ready.</span>
             )}
             <div className="assistant-paper">
+              {/* Question trail, step 34 of 34 render: CitedTextPanel is defined in
+                  frontend/src/sources/CitedTextPanel.tsx; it renders answer paragraphs/citations. */}
               <CitedTextPanel
                 title="Archivist's answer"
                 body={turn.answer}
@@ -354,6 +360,8 @@ export function ConversationTurnCard({
                       </span>
                       <ChevronDown size={15} aria-hidden="true" />
                     </summary>
+                    {/* Within step 34: PublicSourcesPanel and GroupedSourcesPanel are defined
+                        in frontend/src/sources/. The reader can expand this Sources disclosure. */}
                     {publicDemo ? (
                       <PublicSourcesPanel
                         sources={turn.sources.filter(isPublicSource)}

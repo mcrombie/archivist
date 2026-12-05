@@ -5,7 +5,7 @@
  * distinct reader/ledger precision and UTC timestamp display.
  */
 
-import type { ChatTurn } from "../chat/conversation";
+import type { ChatTurn } from "../conversation/behavior/conversationData";
 
 export function formatUsd(value: number) {
   if (value === 0) return "$0.00";

@@ -5,7 +5,7 @@
  * accessible dialog trigger without fetching the server ledger.
  */
 
-import type { ChatTurn } from "../chat/conversation";
+import type { ChatTurn } from "../conversation/behavior/conversationData";
 import { conversationCostUsd, formatReaderUsd } from "./costDisplay";
 import { CircleDollarSign } from "lucide-react";
 import { useId } from "react";

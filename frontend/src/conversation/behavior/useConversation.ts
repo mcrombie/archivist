@@ -17,25 +17,25 @@ import {
   streamAnswer,
   isProgressiveFallbackEligible,
   isProviderCreditsExhausted
-} from "../api/client";
+} from "../../api/client";
 import type {
   AnswerFacets,
   AnswerStrategy,
   ArchivistModeId,
   ConversationHistoryTurn,
   CostSummary
-} from "../api/client";
-import type { Notice } from "../shared/NoticeBanner";
-import { errorMessage } from "../shared/errors";
+} from "../../api/client";
+import type { Notice } from "../../shared/NoticeBanner";
+import { errorMessage } from "../../shared/errors";
 import {
   answerForConversationHistory,
   createConversationId,
   createTurnId,
   questionForConversationHistory
-} from "./conversation";
-import type { ChatTurn } from "./conversation";
-import { DEFAULT_RESPONSE_DELIVERY, progressiveElapsedSeconds } from "./delivery";
-import type { ResponseDelivery } from "./delivery";
+} from "./conversationData";
+import type { ChatTurn } from "./conversationData";
+import { DEFAULT_RESPONSE_DELIVERY, progressiveElapsedSeconds } from "./answerDelivery";
+import type { ResponseDelivery } from "./answerDelivery";
 
 type ConversationOptions = {
   projectId: string;
@@ -70,6 +70,9 @@ export function useConversation({
   const [conversationId, setConversationId] = useState(createConversationId);
   const pending = turns.some((turn) => turn.status === "pending");
 
+  // Question trail, step 4 of 34: Send this prepared turn through the API client and
+  // record its progress, answer, or error in conversation state. The delivery choice
+  // below selects streamAnswer or requestAnswer, both defined in ../../api/client.ts.
   async function runTurn(
     turnId: string,
     turnQuestion: string,
@@ -91,6 +94,7 @@ export function useConversation({
       };
       let actualDelivery: ResponseDelivery = turnDelivery;
       let result;
+      // Select Progressive only when requested and available; otherwise use Complete.
       if (turnDelivery === "progressive" && progressiveAvailable) {
         const progressiveStartedAt = Date.now();
         const elapsedAtActivity = () => progressiveElapsedSeconds(
@@ -103,6 +107,8 @@ export function useConversation({
           progressiveHeartbeatCount: 0
         } : turn));
         try {
+          // Question trail, step 5b of 34 call (Progressive): streamAnswer is defined in
+          // frontend/src/api/client.ts. Its callbacks report progress before the final result.
           result = await streamAnswer(
             projectId,
             turnQuestion,
@@ -161,6 +167,8 @@ export function useConversation({
             type: "info",
             text: "Progressive delivery is unavailable, so Archivist is returning a complete answer."
           });
+          // Question trail, step 5a of 34 call (allowed fallback): requestAnswer is defined in
+          // frontend/src/api/client.ts. Use Complete after an eligible unavailable-endpoint error.
           result = await requestAnswer(
             projectId,
             turnQuestion,
@@ -172,6 +180,8 @@ export function useConversation({
         }
       } else {
         actualDelivery = "complete";
+        // Question trail, step 5a of 34 call (Complete): requestAnswer is defined in
+        // frontend/src/api/client.ts. Wait for the complete response.
         result = await requestAnswer(
           projectId,
           turnQuestion,
@@ -181,6 +191,9 @@ export function useConversation({
           questionOptions
         );
       }
+      // Question trail, step 32 of 34 resume: requestAnswer/streamAnswer has resolved.
+      // Update costs and replace this pending turn with the returned answer or error.
+      // setTurns is React state; its update schedules the rendering in step 33.
       if (result.costs) acceptCosts(result.costs);
       else if (costLedgerAvailable) void refreshCosts();
       const validationFailed = result.answer_status === "generation_contract_failed";
@@ -223,6 +236,8 @@ export function useConversation({
         creditsExhausted,
         turnCostUsd: result.costs?.turn_usd ?? result.turn_cost_usd ?? undefined
       } : turn));
+    // Question trail branch: rejected requests/streams set an error turn below.
+    // Rendering still reaches step 33; no successful answer is invented.
     } catch (error) {
       const budgetBlocked = (error instanceof ApiRequestError && error.status === 402)
         || (error instanceof ProgressiveStreamError && error.code === "cost_limit_exceeded");
@@ -245,10 +260,13 @@ export function useConversation({
     }
   }
 
-  // Shared by the composer and the opening starter questions, which send on one
-  // click instead of filling the field and waiting for Ask.
+  // Question trail, step 3 of 34: Receive the question text and prepare its conversation turn.
+  // Form submissions arrive through ConversationScreen.handleFormSubmit. Opening starter
+  // questions also call this function directly: clicking one sends its text immediately.
   async function submitQuestion(rawQuestion: string) {
+    // Remove whitespace at the ends; stop if nothing remains or an answer is already pending.
     const trimmedQuestion = rawQuestion.trim();
+    // Question trail branch: blank input or a pending answer stops here; no HTTP request is sent.
     if (!trimmedQuestion || pending) return;
 
     const history = turns
@@ -283,6 +301,9 @@ export function useConversation({
     setTurns((current) => [...current, nextTurn]);
     setQuestion("");
     onTurnStarted(turnId, firstTurn);
+    // Clearing the input leaves the saved text in trimmedQuestion available to send.
+    // Question trail, step 4 of 34 call: runTurn is defined above in this file,
+    // frontend/src/conversation/behavior/useConversation.ts. Pass this turn's settings/history.
     await runTurn(
       turnId,
       trimmedQuestion,
@@ -329,6 +350,8 @@ export function useConversation({
       progressiveHeartbeatCount: candidate.requestedDelivery === "progressive" ? 0 : undefined
     } : candidate));
     onTurnStarted(turnId, false);
+    // Question trail, step 4 of 34 call (retry): runTurn is defined above in this file,
+    // frontend/src/conversation/behavior/useConversation.ts. Reuse the saved turn choices.
     await runTurn(
       turnId,
       turn.question,

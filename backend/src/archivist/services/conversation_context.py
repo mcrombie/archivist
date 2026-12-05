@@ -92,6 +92,8 @@ def build_conversation_query_input(
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
+# Question trail, step 11 of 34 (other answering paths): Called through the wrapper in
+# backend/src/archivist/services/web_project.py to resolve the question using bounded history.
 def resolve_conversation_turn(
     question: str,
     history: Sequence[Mapping[str, object]],
@@ -166,6 +168,8 @@ def resolve_conversation_query(
     return resolve_conversation_turn(question, history).standalone_question
 
 
+# Question trail, step 11 of 34 (current built-in RAG): Called through the wrapper in
+# backend/src/archivist/services/web_project.py. Use local rules to clarify ordinary follow-ups.
 def resolve_application_compiled_turn(
     question: str,
     history: Sequence[Mapping[str, object]],

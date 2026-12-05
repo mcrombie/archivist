@@ -290,7 +290,12 @@ def default_openai_client() -> OpenAI:
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 
+# Question trail, step 18 of 34 entry: obtain the query embedding from the provider.
+# tracked_embeddings_create is defined in backend/src/archivist/data_access/costs.py;
+# it checks spending limits and records usage. This does not write the prose answer.
 def embed_query(query: str, embedding_client: OpenAI | None = None) -> list[float]:
+    # Question trail, step 18 of 34 call: tracked_embeddings_create is defined in
+    # backend/src/archivist/data_access/costs.py. Send the query, then read its returned vector.
     response = tracked_embeddings_create(
         embedding_client or default_openai_client(),
         operation="query_embedding",
@@ -320,6 +325,8 @@ def embed_queries(
     return embeddings
 
 
+# Question trail, steps 18-19 entry: the shared semantic-search helper also serves
+# the current hybrid search. An empty collection returns without an embedding call.
 def retrieve_semantic_from_collection(
     query: str,
     collection_handle: Any,
@@ -338,7 +345,11 @@ def retrieve_semantic_from_collection(
             "metadatas": [[]],
             "distances": [[]],
         }
+    # Question trail, step 18 of 34 call: embed_query is defined above in this file,
+    # backend/src/archivist/retrieval/retrieval.py. Convert the question into a numeric vector.
     query_embedding = embed_query(query, embedding_client=embedding_client)
+    # Question trail, step 19 of 34 call: query is a Chroma library method, not a repo function.
+    # Ask the existing index for nearby vectors; return IDs, metadata, and distances.
     return collection_handle.query(
         query_embeddings=[query_embedding],
         n_results=candidate_count,
@@ -457,6 +468,7 @@ def _lexical_features(text: str) -> _LexicalFeatures:
     )
 
 
+# Question trail, step 20 of 34 helper: score local passages for the query's words and phrases.
 def lexical_candidates(
     query: str,
     chunks: list[dict[str, Any]],
@@ -713,6 +725,8 @@ def _select_fused_candidates(
     return selected, deferred
 
 
+# Question trail, step 20 of 34 entry: rank keywords with BM25 and combine rank positions
+# with semantic candidates using reciprocal-rank fusion. Keep filters and source caps.
 def build_hybrid_results(
     query: str,
     semantic_results: Mapping[str, Any],
@@ -729,6 +743,7 @@ def build_hybrid_results(
         raise ValueError("n_results must be greater than zero")
 
     semantic = _semantic_candidates(semantic_results)
+    # Within step 20: lexical_candidates, defined above in this file, ranks local text.
     lexical, lexical_query = lexical_candidates(query, chunks)
     if retrieval_mode_override not in {None, "standard", "broad_synthesis"}:
         raise ValueError("retrieval_mode_override must be standard or broad_synthesis")
@@ -1052,6 +1067,8 @@ def _collection_hnsw_space(collection_handle: Any) -> str:
     return ""
 
 
+# Question trail, step 17 of 34 entry: coordinate one semantic search (steps 18-19),
+# then combine it with local keyword ranking (step 20). Called by run_retrieved_answer.
 def retrieve_from_collection(
     query: str,
     collection_handle: Any,
@@ -1065,6 +1082,8 @@ def retrieve_from_collection(
     if n_results <= 0:
         raise ValueError("n_results must be greater than zero")
     collection_count = int(collection_handle.count())
+    # Question trail, steps 18-19 call: retrieve_semantic_from_collection is defined
+    # above in backend/src/archivist/retrieval/retrieval.py. Embed, then search the index.
     semantic_results = retrieve_semantic_from_collection(
         query,
         collection_handle,
@@ -1076,6 +1095,8 @@ def retrieve_from_collection(
     hnsw_space = _collection_hnsw_space(collection_handle)
     if hnsw_space:
         corpus_trace.setdefault("hnsw_space", hnsw_space)
+    # Question trail, step 20 of 34 call: build_hybrid_results is defined above in
+    # backend/src/archivist/retrieval/retrieval.py. Merge semantic and keyword rankings.
     return build_hybrid_results(
         query,
         semantic_results,
@@ -3833,6 +3854,8 @@ def _trace_scope() -> dict[str, str | None]:
     }
 
 
+# Question trail, step 21 of 34 entry: keep primary matches, add eligible neighboring
+# passages, and cap the final list. This prepares context; it does not create QuestionPlan.
 def plan_context_chunks(
     results: Mapping[str, Any],
     chunks: list[dict] | None = None,
@@ -3844,6 +3867,8 @@ def plan_context_chunks(
     if lookup is None and chunks is not None:
         lookup = build_chunk_lookup(chunks)
     lookup = lookup if lookup is not None else get_chunk_lookup()
+    # Within step 21: get_filtered_primary_chunks and expand_with_neighbors are
+    # defined above in this file; preserve their filtering and ordering rules.
     primary_chunks = get_filtered_primary_chunks(
         results,
         max_distance=max_primary_distance,

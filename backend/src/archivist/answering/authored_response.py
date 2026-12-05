@@ -469,6 +469,8 @@ def supported_authored_modes() -> tuple[ArchivistMode, ...]:
     return supported_generated_modes()
 
 
+# Within question-trail step 24: build the selected mode's instructions for the authoring call.
+# generate_authored_response calls this helper before sending its provider request.
 def build_authored_response_instructions(
     mode: ArchivistMode | str,
     *,
@@ -534,6 +536,8 @@ def build_authored_response_instructions(
     )
 
 
+# Question trail, step 24 of 34 input helper: include the original/resolved question, mode,
+# length target, and evidence dossier. No complete manuscript inventory is added here.
 def build_authored_response_input(
     *,
     question: str,
@@ -604,6 +608,9 @@ def authored_response_prompt_metadata(
     }
 
 
+# Question trail, step 26 of 34 entry: verify support IDs against the supplied evidence,
+# enforce text/quotation rules, and insert source numbers locally. These structural
+# checks do not establish that every historical claim is true. Return to step 27.
 def validate_and_render_authored_response(
     response: AuthoredResponse,
     dossier: RetrievalDossier,
@@ -675,6 +682,8 @@ def validate_and_render_authored_response(
     )
 
 
+# Question trail, step 24 of 34 entry: assemble instructions and the question/evidence input.
+# Steps 25-26 make the provider call and validate its result; failures request a fallback.
 def generate_authored_response(
     client: object,
     *,
@@ -691,6 +700,8 @@ def generate_authored_response(
 
     selected_mode = _normalize_mode(mode)
     selected_length_target = _validated_answer_length_target(answer_length_target)
+    # Question trail, step 24 of 34 call: build_authored_response_input is defined above in
+    # backend/src/archivist/answering/authored_response.py. Serialize the selected evidence.
     request_input = build_authored_response_input(
         question=question,
         resolved_turn=resolved_turn,
@@ -699,9 +710,13 @@ def generate_authored_response(
         answer_length_target=selected_length_target,
     )
     try:
+        # Question trail, step 25 of 34 call: tracked_responses_parse is defined in
+        # backend/src/archivist/data_access/costs.py. Enforce spending and record provider usage.
         response = tracked_responses_parse(
             _without_automatic_retries(client),
             operation="answer_generation",
+            # Within step 24: build_authored_response_instructions is defined above in
+            # backend/src/archivist/answering/authored_response.py; evaluate it before the SDK call.
             instructions=build_authored_response_instructions(
                 selected_mode,
                 historiographical_lens=historiographical_lens,
@@ -738,6 +753,8 @@ def generate_authored_response(
             AuthoredFailureCode.STRUCTURED_OUTPUT_REJECTED,
         )
     try:
+        # Question trail, step 26 of 34 call: validate_and_render_authored_response is defined
+        # above in backend/src/archivist/answering/authored_response.py. Check supports and cite them.
         return validate_and_render_authored_response(structured, dossier, mode=selected_mode)
     except (AuthoredResponseContractError, TypeError, ValueError):
         return _fallback_result(

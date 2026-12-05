@@ -100,17 +100,17 @@ const oversizedHistory = [
 
 try {
   await testCostSummary(server);
-  const delivery = await server.ssrLoadModule("/src/chat/delivery.ts");
+  const delivery = await server.ssrLoadModule("/src/conversation/behavior/answerDelivery.ts");
   const ndjson = await server.ssrLoadModule("/src/api/ndjson.ts");
   const api = await server.ssrLoadModule("/src/api/client.ts");
-  const screenSource = readFileSync(new URL("../src/chat/ConversationScreen.tsx", import.meta.url), "utf8");
-  const composerSource = readFileSync(new URL("../src/chat/ConversationComposer.tsx", import.meta.url), "utf8");
-  const settingsPresentationSource = readFileSync(new URL("../src/chat/ConversationSettingsPanel.tsx", import.meta.url), "utf8");
-  const turnSource = readFileSync(new URL("../src/chat/ConversationTurnCard.tsx", import.meta.url), "utf8");
-  const conversationSource = readFileSync(new URL("../src/chat/conversation.ts", import.meta.url), "utf8");
+  const screenSource = readFileSync(new URL("../src/conversation/ConversationScreen.tsx", import.meta.url), "utf8");
+  const composerSource = readFileSync(new URL("../src/conversation/components/ConversationComposer.tsx", import.meta.url), "utf8");
+  const settingsPresentationSource = readFileSync(new URL("../src/conversation/components/ConversationSettingsPanel.tsx", import.meta.url), "utf8");
+  const turnSource = readFileSync(new URL("../src/conversation/components/ConversationTurnCard.tsx", import.meta.url), "utf8");
+  const conversationSource = readFileSync(new URL("../src/conversation/behavior/conversationData.ts", import.meta.url), "utf8");
   const facetsSource = readFileSync(new URL("../src/modes/answerFacets.ts", import.meta.url), "utf8");
-  const settingsSource = readFileSync(new URL("../src/chat/useAnswerSettings.ts", import.meta.url), "utf8");
-  const lifecycleSource = readFileSync(new URL("../src/chat/useConversation.ts", import.meta.url), "utf8");
+  const settingsSource = readFileSync(new URL("../src/conversation/behavior/useAnswerSettings.ts", import.meta.url), "utf8");
+  const lifecycleSource = readFileSync(new URL("../src/conversation/behavior/useConversation.ts", import.meta.url), "utf8");
   const readerSource = [screenSource, composerSource, settingsPresentationSource, turnSource, conversationSource, facetsSource, settingsSource, lifecycleSource].join("\n");
 
   const questionStepsMatch = turnSource.match(
@@ -228,7 +228,7 @@ try {
     "public complete-answer requests should send only a bounded latest turn"
   );
 
-  const chatCss = readFileSync(new URL("../src/chat/chat.css", import.meta.url), "utf8");
+  const chatCss = readFileSync(new URL("../src/conversation/conversation.css", import.meta.url), "utf8");
   const composerUses = [...screenSource.matchAll(/<ConversationComposer\b[\s\S]*?\/>/g)]
     .map((match) => match[0]);
   const turnUses = [...screenSource.matchAll(/<ConversationTurnCard\b[\s\S]*?\/>/g)]

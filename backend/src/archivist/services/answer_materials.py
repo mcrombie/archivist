@@ -45,6 +45,9 @@ def _elapsed_ms(start_ns: int) -> float:
     return round(max(0, perf_counter_ns() - start_ns) / 1_000_000, 3)
 
 
+# Question trail, step 10 of 34: Open the search collection, load the prepared text pieces,
+# and check that the corpus and index match their recorded identity. Return the
+# materials and the check's outcome; the question's passage search happens later.
 def load_answer_materials(
     project_id: str,
     *,
@@ -89,6 +92,8 @@ def load_answer_materials(
         require_store_identity=True,
     )
     preflight_ms = _elapsed_ms(preflight_started_ns)
+    # Question trail, step 10 of 34 return: AnswerMaterials is the dataclass defined above in
+    # backend/src/archivist/services/answer_materials.py. Package the values for the caller.
     return AnswerMaterials(
         collection=collection,
         chunks=chunks,

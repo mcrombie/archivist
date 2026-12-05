@@ -337,8 +337,17 @@ function detailMessage(detail: unknown, fallback: string) {
   return fallback;
 }
 
+// Question trail, step 6 of 34 (Complete): requestAnswer calls this shared JSON request helper.
+// Send the supplied URL and options to the server, read its JSON reply, and report HTTP errors.
+// Other API calls also use this helper; streamAnswer uses its own fetch to read a stream.
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  // Question trail, step 7 of 34 HTTP handoff (Complete questions only): fetch is a browser API.
+  // Public /api/projects/current/question reaches public_question, defined in
+  // backend/src/archivist/api/public_routes.py; development reaches question, defined in
+  // backend/src/archivist/api/development_routes.py. Server setup selects the route set.
   const response = await fetch(url, init);
+  // Question trail, step 31 of 34 resume (Complete questions): fetch has returned HTTP headers.
+  // Read the JSON body, throw on HTTP errors, then return through requestAnswer to runTurn.
   const contentType = response.headers.get("content-type") ?? "";
   const data = contentType.includes("application/json") ? await response.json() : null;
 
@@ -347,6 +356,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new ApiRequestError(response.status, detailMessage(detail, response.statusText), detail);
   }
 
+  // T is the caller's expected data type; this assertion does not check the fields at runtime.
   return data as T;
 }
 
@@ -438,6 +448,8 @@ function requestHistory(
   }));
 }
 
+// Question trail, step 5 of 34 helper: build the fields shared by Complete/Progressive.
+// Omit development-only fields for public requests; server validation is still authoritative.
 function questionRequestBody(
   question: string,
   nResults: number,
@@ -463,6 +475,9 @@ function questionRequestBody(
   return body;
 }
 
+// Question trail, step 5a of 34 (Complete): Send the question and its settings to the server
+// as JSON, then wait for one complete response. runTurn in ../conversation/behavior/useConversation.ts
+// calls this for Complete delivery and for the allowed progressive-unavailable fallback.
 export async function requestAnswer(
   projectId: string,
   question: string,
@@ -471,11 +486,15 @@ export async function requestAnswer(
   history: ConversationHistoryTurn[],
   options: QuestionOptions
 ) {
+  // Question trail, step 6 of 34 call (Complete): requestJson is defined above in this file,
+  // frontend/src/api/client.ts. Supply the POST URL, headers, and serialized question.
   return requestJson<QuestionResponse>(
     `/api/projects/${projectId}/question`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      // Within step 5a: questionRequestBody is defined above in frontend/src/api/client.ts.
+      // JSON.stringify serializes its returned object before requestJson is called.
       body: JSON.stringify(questionRequestBody(question, nResults, facets, history, options)),
       signal: options.signal
     }
@@ -626,6 +645,9 @@ export function isProgressiveFallbackEligible(error: unknown) {
     && (error.status === 404 || error.status === 405 || error.status === 501);
 }
 
+// Question trail, step 5b of 34 (Progressive): Send the question to the server's progressive
+// endpoint. Process incoming progress messages through the callbacks supplied by runTurn
+// in ../conversation/behavior/useConversation.ts, then return the final answer when the stream succeeds.
 export async function streamAnswer(
   projectId: string,
   question: string,
@@ -639,12 +661,17 @@ export async function streamAnswer(
   }
 ): Promise<QuestionResponse> {
   const { onStage, onHeartbeat, onCheckedClaim, ...requestOptions } = options;
+  // Question trail, step 7 of 34 HTTP handoff (Progressive): this path uses its own browser fetch.
+  // Public requests reach public_progressive_question in backend/src/archivist/api/public_routes.py;
+  // development requests reach progressive_question in backend/src/archivist/api/development_routes.py.
+  // These handlers are defined on the server; the browser does not call Python directly.
   const response = await fetch(`/api/projects/${projectId}/question/progressive`, {
     method: "POST",
     headers: {
       "Accept": "application/x-ndjson",
       "Content-Type": "application/json"
     },
+    // Within step 5b: use the same questionRequestBody helper defined above in this file.
     body: JSON.stringify(questionRequestBody(question, nResults, facets, history, requestOptions)),
     signal: requestOptions.signal
   });
@@ -676,6 +703,9 @@ export async function streamAnswer(
   const seenStages = new Set<ProgressiveAnswerStage>();
   let lastStageIndex = -1;
   try {
+    // Question trail, step 31 of 34 call (Progressive): readNdjson is defined in
+    // frontend/src/api/ndjson.ts. Read events while the backend works; this callback
+    // validates their protocol and dispatches progress or saves the final response.
     await readNdjson(response.body, async (value) => {
       if (terminal || terminalError) {
         throw new Error("Archivist received data after a terminal progressive response frame.");
@@ -805,6 +835,8 @@ export async function streamAnswer(
       receivedStreamEvent
     );
   }
+  // Question trail, step 31 of 34 return (Progressive): after ordered-frame validation and
+  // progress callbacks, return the authoritative final result to runTurn (step 32).
   return terminal;
 }
 

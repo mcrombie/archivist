@@ -9,6 +9,8 @@
  */
 export const MAX_NDJSON_FRAME_CHARACTERS = 2_000_000;
 
+// Question trail, step 31 of 34 transport helper: decode byte chunks into JSON messages.
+// streamAnswer's callback in frontend/src/api/client.ts checks their meaning and order.
 export async function readNdjson(
   stream: ReadableStream<Uint8Array>,
   onValue: (value: unknown) => void | Promise<void>

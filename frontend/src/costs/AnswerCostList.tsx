@@ -5,7 +5,7 @@
  * reader and ledger precision. This view does not estimate missing usage.
  */
 
-import type { ChatTurn } from "../chat/conversation";
+import type { ChatTurn } from "../conversation/behavior/conversationData";
 import { formatReaderUsd, formatTurnCost } from "./costDisplay";
 
 function answerCostLabel(turn: ChatTurn, reader: boolean) {

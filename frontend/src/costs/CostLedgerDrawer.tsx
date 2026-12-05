@@ -7,7 +7,7 @@
 
 import { getCostSettings, updateCostSettings } from "../api/client";
 import type { CostSettings, CostSummary } from "../api/client";
-import type { ChatTurn } from "../chat/conversation";
+import type { ChatTurn } from "../conversation/behavior/conversationData";
 import { errorMessage } from "../shared/errors";
 import { AnswerCostList } from "./AnswerCostList";
 import { formatCostTimestamp, formatUsd, operationLabel } from "./costDisplay";

@@ -305,6 +305,8 @@ def _best_candidates(
     return tuple(sorted(selected, key=lambda candidate: candidate.chunk_index))
 
 
+# Question trail, step 23 of 34 entry: select bounded evidence cards from supplied passages.
+# The next call, render_direct_evidence_answer below, turns these into cited excerpts.
 def compile_evidence_packet(
     question: str,
     chunks: Sequence[Mapping[str, object]],
@@ -357,6 +359,7 @@ def compile_evidence_packet(
     )
 
 
+# Question trail, step 23 of 34 renderer: create the direct-evidence answer without prose generation.
 def render_direct_evidence_answer(packet: EvidencePacket) -> CompiledEvidenceAnswer:
     """Render one packet verbatim with mechanical citations and no generation."""
 

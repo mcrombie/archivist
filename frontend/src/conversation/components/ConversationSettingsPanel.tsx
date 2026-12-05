@@ -7,19 +7,19 @@
  * The composer supplies the details-element ref so submitting can close the panel;
  * selected values and request handling remain with the page and its hooks.
  */
-import type { AnswerFacets, AnswerStrategy, ArchivistModeId } from "../api/client";
-import { THEMES } from "../appearance/themes";
-import type { ThemeId } from "../appearance/themes";
+import type { AnswerFacets, AnswerStrategy, ArchivistModeId } from "../../api/client";
+import { THEMES } from "../../appearance/themes";
+import type { ThemeId } from "../../appearance/themes";
 import {
   LENS_OPTIONS,
   VOICE_OPTIONS,
   WORLDVIEW_OPTIONS,
   answerFacetSummary,
   currentPerspectiveCopy
-} from "../modes/answerFacets";
-import { FacetSelect } from "../modes/FacetSelect";
-import { ARCHIVIST_MODES, DEFAULT_ARCHIVIST_MODE, archivistMode, modeHasOverrides } from "../modes/modes";
-import type { ResponseDelivery } from "./delivery";
+} from "../../modes/answerFacets";
+import { FacetSelect } from "../../modes/FacetSelect";
+import { ARCHIVIST_MODES, DEFAULT_ARCHIVIST_MODE, archivistMode, modeHasOverrides } from "../../modes/modes";
+import type { ResponseDelivery } from "../behavior/answerDelivery";
 import { ChevronDown, CircleHelp, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { RefObject } from "react";
 

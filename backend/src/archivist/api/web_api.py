@@ -64,6 +64,9 @@ from archivist.services.web_project import BASE_DIR as BASE_DIR
 _development_app = development_routes.create_development_app()
 
 
+# Question trail, server setup: Choose the public or development routes at startup.
+# When the browser later sends a question, FastAPI uses the routes already registered
+# on this app. The server's configuration determines which interface handles requests.
 def create_app(settings: ExposureSettings | None = None) -> FastAPI:
     selected = settings or ExposureSettings.from_env()
     if selected.profile is ExposureProfile.PUBLIC_DEMO:

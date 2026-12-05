@@ -9,6 +9,8 @@ import type { PublicSource } from "../api/client";
 import { scopedSourceAnchor } from "./sourceNavigation";
 import { Copy } from "lucide-react";
 
+// Question trail, step 34 of 34 source view: show the public references supplied by the server.
+// ConversationTurnCard renders this inside its expandable Sources section.
 export function PublicSourcesPanel({
   sources,
   sourceScopeId

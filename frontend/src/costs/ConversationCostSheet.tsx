@@ -6,7 +6,7 @@
  * and existing explanatory copy without requesting private ledger data.
  */
 
-import type { ChatTurn } from "../chat/conversation";
+import type { ChatTurn } from "../conversation/behavior/conversationData";
 import { AnswerCostList } from "./AnswerCostList";
 import { conversationCostUsd, formatReaderUsd } from "./costDisplay";
 import { CostSheet } from "./CostSheet";

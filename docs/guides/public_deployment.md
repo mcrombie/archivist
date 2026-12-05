@@ -34,9 +34,12 @@ fails closed. Do not overwrite the active disk or rebuild the legacy archive for
 - versioned `$2.00` maximum for each public Complete-RAG request, enforced by the server
 - application-enforced monthly OpenAI budget and request limits
 
-The repository-root `render.yaml` is the source of truth for the service configuration. Automatic
-deploys are disabled initially so a source-code push cannot unexpectedly replace the running
-version.
+The repository-root `render.yaml` describes the intended service configuration. Its
+`autoDeployTrigger: off` disables ordinary service auto-deploys; Blueprint **Auto Sync** is a
+separate setting. A Blueprint sync can apply configuration changes and trigger a deployment.
+The owner's December 1 dashboard showed the fix at `a6b48e3` live with **Blueprint** as its
+trigger. Check both settings before publishing a configuration change; the service-level flag
+alone does not establish manual-only deployment. See [Render's Blueprint guidance](https://render.com/docs/infrastructure-as-code#disabling-automatic-sync).
 
 ## Build and start after the folder refactor
 

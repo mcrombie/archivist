@@ -9,6 +9,8 @@
 import type { SourceReference } from "../api/client";
 import { isPublicSource, openSource, scopedSourceAnchor } from "./sourceNavigation";
 
+// Question trail, step 34 of 34 finish: display source markers as reference buttons when
+// their numbers resolve. This renders the answer; clicking a citation is a later UI action.
 export function CitationText({
   body,
   sources,

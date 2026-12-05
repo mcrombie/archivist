@@ -811,6 +811,8 @@ _ABSENCE_REQUEST_REVERSED = re.compile(
 )
 
 
+# Within question-trail step 14: recognize question traits with local text rules.
+# This helper is also used elsewhere; it does not choose a FastAPI URL or call a provider.
 def route_question(question: str | ResolvedTurn) -> tuple[RouteTrait, ...]:
     """Return deterministic, composable route traits in a stable order."""
 
@@ -1245,6 +1247,9 @@ def _coerce_plan(value: QuestionPlan | Mapping[str, Any]) -> QuestionPlan:
     return QuestionPlan.model_validate(value)
 
 
+# Question trail, step 15 of 34: deterministic_fallback_plan calls this helper to put the
+# unchanged standalone question first among the plan's search queries, under the ID F0.
+# Both functions are defined in backend/src/archivist/retrieval/query_planning.py.
 def insert_original_facet(
     plan: QuestionPlan | Mapping[str, Any],
     resolved_turn: str | ResolvedTurn,
@@ -1280,6 +1285,8 @@ def insert_original_facet(
     )
     payload = parsed.model_dump()
     payload["facets"] = (original, *parsed.facets)
+    # Check the assembled object's schema using the QuestionPlan model defined in this file.
+    # This model_validate method is different from the validate_question_plan function.
     return QuestionPlan.model_validate(payload)
 
 
@@ -2655,6 +2662,9 @@ def _long_lineage_fallback_stages(
     return requirements, facets
 
 
+# Question trail, step 14 of 34: build_question_plan calls this local rule-based planner
+# when no planner_output is supplied. Both functions are defined in this file,
+# backend/src/archivist/retrieval/query_planning.py. Return a QuestionPlan to the caller.
 def deterministic_fallback_plan(
     resolved_turn: str | ResolvedTurn,
     *,
@@ -2664,6 +2674,8 @@ def deterministic_fallback_plan(
 
     turn = _coerce_resolved_turn(resolved_turn)
     question = turn.standalone_question
+    # Within step 14: route_question is defined above in this file,
+    # backend/src/archivist/retrieval/query_planning.py. Classify the question's shape.
     traits = route_question(turn)
     broad_narrative_span = requires_broad_narrative_span(turn)
     targets = extract_trusted_targets(turn)
@@ -2671,6 +2683,9 @@ def deterministic_fallback_plan(
     facets: tuple[SearchFacet, ...]
     premises: tuple[PremiseHypothesis, ...] = ()
 
+    # Within step 14: recognize question patterns. The first matching branch builds
+    # requirements (what to address) and facets (proposed search queries). These
+    # rules construct a plan; they do not search the manuscript or call a model.
     span = _START_END_PATTERN.search(question)
     nominal_comparison = _nominal_comparison_parts(question)
     relational = _relational_parts(question)
@@ -2854,6 +2869,7 @@ def deterministic_fallback_plan(
         facets = ()
 
     reason = fallback_reason.strip() if fallback_reason else None
+    # Within step 14: collect the chosen branch's values into one plan, then finish at step 15.
     raw = QuestionPlan(
         traits=traits,
         requirements=requirements,
@@ -2863,9 +2879,15 @@ def deterministic_fallback_plan(
         planner_used=False,
         fallback_reason=reason,
     )
+    # Question trail, step 15 of 34 call: insert_original_facet is defined above in this file,
+    # backend/src/archivist/retrieval/query_planning.py. Add the original search query,
+    # then return the finished plan through build_question_plan to run_retrieved_answer.
     return insert_original_facet(raw, turn)
 
 
+# Question trail, step 13 of 34: The current retrieved-answer workflow passes a resolved
+# turn here without planner_output. Follow the None branch below to build its plan
+# from local rules and return a QuestionPlan to the caller.
 def build_question_plan(
     resolved_turn: str | ResolvedTurn,
     planner_output: (PlannerQuestionPlan | QuestionPlan | Mapping[str, Any] | None) = None,
@@ -2886,8 +2908,14 @@ def build_question_plan(
         reason = fallback_reason
         if reason is None and requires_planning(turn):
             reason = "planner_unavailable"
+        # Question trail, step 14 of 34 call: deterministic_fallback_plan is defined above in
+        # this file, backend/src/archivist/retrieval/query_planning.py.
+        # Return its plan immediately; this path does not enter the validation branch below.
         return deterministic_fallback_plan(turn, fallback_reason=reason)
 
+    # Other callers may supply planner_output. Only then can execution reach this branch;
+    # Neither validate_planner_question_plan nor validate_question_plan is the next step
+    # for our current question trail: the None branch has already returned its plan.
     try:
         planner_shape = isinstance(planner_output, PlannerQuestionPlan) or (
             isinstance(planner_output, Mapping)

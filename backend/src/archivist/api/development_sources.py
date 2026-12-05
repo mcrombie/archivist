@@ -81,6 +81,8 @@ def merge_adjacent_chunks(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return merged
 
 
+# Question trail, step 29 of 34 entry (development): attach full passages and display groups.
+# Public requests instead call public_source_payload in api/public_sources.py.
 def source_payload(chunks: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     sources = []
     for i, chunk in enumerate(chunks, start=1):

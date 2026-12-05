@@ -7,10 +7,10 @@
  * Forward input/submit callbacks; answer requests remain in useConversation.
  */
 
-import type { AnswerFacets, AnswerStrategy, ArchivistModeId, Project } from "../api/client";
-import type { ThemeId } from "../appearance/themes";
+import type { AnswerFacets, AnswerStrategy, ArchivistModeId, Project } from "../../api/client";
+import type { ThemeId } from "../../appearance/themes";
 import { ConversationSettingsPanel } from "./ConversationSettingsPanel";
-import type { ResponseDelivery } from "./delivery";
+import type { ResponseDelivery } from "../behavior/answerDelivery";
 import { Loader2, Send } from "lucide-react";
 import { useRef } from "react";
 import type { FormEvent, RefObject } from "react";
@@ -74,7 +74,11 @@ export function ConversationComposer({
       aria-label={`Ask a question about ${project.name}`}
       aria-busy={pending}
       onSubmit={(event) => {
+        // Question trail, step 1 of 34: Ask/Send and the Enter shortcut reach this form handler.
+        // Close the settings, then pass the form event to the callback supplied by the screen.
         if (settingsDisclosureRef.current) settingsDisclosureRef.current.open = false;
+        // Question trail, step 2 of 34 call: onSubmit invokes handleFormSubmit, defined in
+        // frontend/src/conversation/ConversationScreen.tsx.
         onSubmit(event);
       }}
     >

@@ -56,14 +56,14 @@ Paths below start at `frontend/src/`:
 | --- | --- | --- |
 | Starting React | `main.tsx` | Load styles and mount App. |
 | Opening the application | `App.tsx` | Fetch configuration, check manuscript readiness, and select the startup or conversation screen. |
-| Assembling the conversation screen | `chat/ConversationScreen.tsx` | Connect the hooks and views; coordinate form submission, page focus, theme, clipboard, confirmation, and cost displays. |
-| Running questions and retries | `chat/useConversation.ts` | Own the draft, turns, conversation ID, request snapshots, history, complete/progressive delivery, and failure handling. |
-| Choosing future-answer settings | `chat/useAnswerSettings.ts` | Keep perspective, overrides, answer strategy, delivery preference, and their reset rules together. |
-| Typing and submitting | `chat/ConversationComposer.tsx` | Render the controlled question box and submit button, close Settings on submit, and forward input/submission callbacks. |
-| Displaying Settings | `chat/ConversationSettingsPanel.tsx` | Render perspective, theme, available scope/delivery controls, and tour replay using supplied values and callbacks. |
-| Reading one response | `chat/ConversationTurnCard.tsx` | Render a pending, completed, or failed turn with its recorded options and source disclosures. |
-| Starting a thread | `chat/ConversationStarterPanel.tsx`, `chat/NewConversationButton.tsx`, `chat/ActiveConversationBanner.tsx` | Starter questions, guided question templates, and the existing new-thread controls. |
-| What a turn remembers | `chat/conversation.ts` | The ChatTurn type, history preparation, and client ID helpers. |
+| Assembling the conversation screen | `conversation/ConversationScreen.tsx` | Connect the hooks and views; coordinate form submission, page focus, theme, clipboard, confirmation, and cost displays. |
+| Running questions and retries | `conversation/behavior/useConversation.ts` | Own the draft, turns, conversation ID, request snapshots, history, complete/progressive delivery, and failure handling. |
+| Choosing future-answer settings | `conversation/behavior/useAnswerSettings.ts` | Keep perspective, overrides, answer strategy, delivery preference, and their reset rules together. |
+| Typing and submitting | `conversation/components/ConversationComposer.tsx` | Render the controlled question box and submit button, close Settings on submit, and forward input/submission callbacks. |
+| Displaying Settings | `conversation/components/ConversationSettingsPanel.tsx` | Render perspective, theme, available scope/delivery controls, and tour replay using supplied values and callbacks. |
+| Reading one response | `conversation/components/ConversationTurnCard.tsx` | Render a pending, completed, or failed turn with its recorded options and source disclosures. |
+| Starting a thread | `conversation/components/ConversationStarterPanel.tsx`, `conversation/components/NewConversationButton.tsx`, `conversation/components/ActiveConversationBanner.tsx` | Starter questions, guided question templates, and the existing new-thread controls. |
+| What a turn remembers | `conversation/behavior/conversationData.ts` | The ChatTurn type, history preparation, and client ID helpers. |
 | Perspective options | `modes/modes.ts`, `modes/answerFacets.ts`, `modes/FacetSelect.tsx` | Mode definitions, explanatory labels, and the existing option dropdown. |
 | Cost displays | `costs/` | Buttons, dialogs, answer-by-answer costs, formatting, and the existing summary controller. |
 | Answers and citations | `sources/` | Output paragraphs, citation buttons, public references, development passages, and source navigation. |
@@ -73,7 +73,41 @@ Paths below start at `frontend/src/`:
 | Displaying the orientation | `onboarding/OnboardingTour.tsx` | Render tour steps and manage dialog focus and spotlight positioning. |
 | HTTP communication | `api/client.ts` | Request/response types and the public/development request paths. |
 | Decoding a progressive response | `api/ndjson.ts` | Buffer UTF-8 network chunks into JSON lines and deliver values in order; the client validates the message protocol. |
-| Delivery preference and waiting labels | `chat/delivery.ts` | Remember Complete/Progressive where available and format elapsed time for the UI. |
+| Delivery preference and waiting labels | `conversation/behavior/answerDelivery.ts` | Remember Complete/Progressive where available and format elapsed time for the UI. |
+
+## Inside the conversation feature
+
+Start with `conversation/ConversationScreen.tsx`: it connects the visual pieces in
+`components/` to the state and workflow in `behavior/`.
+
+```text
+conversation/
+├── ConversationScreen.tsx
+├── components/
+│   ├── ActiveConversationBanner.tsx
+│   ├── ConversationComposer.tsx
+│   ├── ConversationSettingsPanel.tsx
+│   ├── ConversationStarterPanel.tsx
+│   ├── ConversationTurnCard.tsx
+│   └── NewConversationButton.tsx
+├── behavior/
+│   ├── useConversation.ts
+│   ├── useAnswerSettings.ts
+│   ├── conversationData.ts
+│   └── answerDelivery.ts
+├── openingQuestions.json
+└── conversation.css
+```
+
+The two `use...` files are React hooks that manage state and actions. `conversationData.ts`
+defines the browser's turn records, prepares history, and creates identifiers; it does not
+access a database. `answerDelivery.ts` remembers the Complete/Progressive preference and
+formats waiting times. The HTTP requests themselves remain in `api/client.ts`.
+
+Folders show responsibility, while the component diagram below shows rendering relationships.
+For example, the composer renders the settings panel, but their files are siblings in
+`components/`. Source, cost, and onboarding files remain in their own feature folders.
+These folder names are a navigation convention, not a React requirement.
 
 ## How state reaches the screen
 
@@ -233,7 +267,7 @@ that defines a component or helper, so the dependency is visible while reading t
 
 Shared data types use TypeScript's `import type`. For example, cost views can describe a
 `ChatTurn` without loading the conversation screen. React component names use capital letters;
-helper modules such as `conversation.ts` and `costDisplay.ts` use descriptive lower-case names.
+helper modules such as `conversationData.ts` and `costDisplay.ts` use descriptive lower-case names.
 
 The public and development boundaries still belong to configuration and the backend. Keeping
 an older tool in `archive-tools/` preserves its code; it does not enable that screen or expose a new

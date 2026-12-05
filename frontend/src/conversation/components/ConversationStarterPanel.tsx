@@ -5,7 +5,7 @@
  * parent callbacks to submit a starter or prepare editable question text.
  */
 
-import openingQuestions from "./openingQuestions.json";
+import openingQuestions from "../openingQuestions.json";
 import { ArrowLeft, Library, MessageCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

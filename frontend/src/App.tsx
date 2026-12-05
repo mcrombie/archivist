@@ -8,7 +8,7 @@
 
 import { getAppConfig } from "./api/client";
 import type { AppConfig, Project } from "./api/client";
-import { ConversationScreen } from "./chat/ConversationScreen";
+import { ConversationScreen } from "./conversation/ConversationScreen";
 import { errorMessage } from "./shared/errors";
 import { NoticeBanner } from "./shared/NoticeBanner";
 import type { Notice } from "./shared/NoticeBanner";

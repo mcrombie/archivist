@@ -218,6 +218,9 @@ def _development_question_preflight(
     return ledger
 
 
+# Question trail, step 8 of 34 (development): Apply development policy and usage checks,
+# call the shared answer service, and assemble the development response.
+# Public requests instead use _run_public_question in api/public_routes.py.
 def _run_development_question(
     project_id: str,
     request: QuestionRequest,
@@ -264,6 +267,8 @@ def _run_development_question(
             if application_compiled:
                 answer_kwargs["application_compiled"] = True
                 answer_kwargs["allow_prepared_answers"] = True
+            # Question trail, step 9 of 34 call: answer_project_question_result is defined in
+            # backend/src/archivist/services/web_project.py. Keep development options on this path.
             answer_result = answer_project_question_result(
                 project_id,
                 request.question,
@@ -299,6 +304,9 @@ def _run_development_question(
             application_compiled=application_compiled,
             answer_status=answer_result.status,
         )
+        # Question trail, steps 29-30 (development): source_payload below is defined in
+        # backend/src/archivist/api/development_sources.py. This response may expose full
+        # passages and diagnostics; it is not the public response. Continue in browser step 31.
         return {
             "answer": answer,
             "answer_status": answer_result.status,
@@ -357,12 +365,19 @@ def _run_development_question(
         raise HTTPException(status_code=500, detail=f"Question failed: {exc}") from exc
 
 
+# Question trail, step 7 of 34 (Complete/development): The app registers this handler for
+# POST /api/projects/{project_id}/question below. FastAPI supplies the project ID from
+# the URL and validates the JSON as QuestionRequest before calling this function.
 def question(project_id: str, request: QuestionRequest) -> dict[str, object]:
     """Return the established complete JSON answer contract."""
 
+    # Question trail, step 8 of 34 call: _run_development_question is defined above in this file,
+    # backend/src/archivist/api/development_routes.py.
     return _run_development_question(project_id, request)
 
 
+# Question trail, step 7 of 34 (Progressive/development): Check the request, then arrange
+# for the streamed-answer worker to call the development step 8 function.
 async def progressive_question(
     project_id: str,
     request: QuestionRequest,
@@ -371,7 +386,11 @@ async def progressive_question(
     # repeats this preflight to close the race with another in-flight request.
     _development_rag_policy(project_id, request)
     _development_question_preflight(request, project_id=project_id)
+    # Question trail, step 30 of 34 transport setup: _progressive_answer_response is defined
+    # in backend/src/archivist/api/progressive_delivery.py. The callback below starts step 8.
     return _progressive_answer_response(
+        # Question trail, step 8 of 34 call (worker callback): _run_development_question is defined in
+        # this file, backend/src/archivist/api/development_routes.py.
         lambda progress, checked_claim, stream_milestone: _run_development_question(
             project_id,
             request,

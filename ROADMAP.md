@@ -28,6 +28,19 @@ encountered while reading or modifying the code, rather than splitting a file ju
 large. The migration has completed offline review, including current-versus-historical
 source identity checks. Committing and deployment remain separate actions.
 
+### Queued learning exercise: manuscript structure knowledge
+
+Requested by the owner on 2026-12-03 for a later guided exercise, after the current question
+trace. Start by deriving a verified chapter list and count from the archive's document
+metadata, distinguishing numbered chapters from front/back matter. Then trace how a question
+about the book's structure should reach those facts instead of relying on a few retrieved
+passages. Agree on the scope before adding word counts or edition-specific page counts.
+
+Keep this educational: have the owner design and implement small steps with explanations and
+focused offline tests using synthetic archives. Calculate facts from the selected archive;
+do not hard-code this manuscript's 20 chapters. Resume when the owner is ready. This entry
+records the future exercise; implementation has not started.
+
 ## What the checkout currently implements
 
 | Area | Current local behavior | Read more |

@@ -11,6 +11,10 @@ describes this checkout; it does not identify the code or corpus running in prod
 
 ```text
 archivist/
+├── .agents/skills/            Archivist-specific agent workflows; see the skill map below
+│   ├── archivist-answer-investigation/SKILL.md
+│   ├── archivist-change-verification/SKILL.md
+│   └── archivist-deployment/SKILL.md
 ├── frontend/                  Browser application and JavaScript tooling
 │   ├── src/
 │   │   ├── main.tsx           Browser entry point; mounts React and loads styles
@@ -18,7 +22,12 @@ archivist/
 │   │   ├── api/               HTTP communication
 │   │   │   ├── client.ts     Requests, response types, and progressive protocol checks
 │   │   │   └── ndjson.ts     Decode streamed JSON messages
-│   │   ├── chat/              Conversation, composer, turns, delivery, and chat styles
+│   │   ├── conversation/      The reader's conversation feature
+│   │   │   ├── ConversationScreen.tsx  Assemble the page and connect its behavior
+│   │   │   ├── components/    Composer, settings, turns, and conversation controls
+│   │   │   ├── behavior/      State, question workflow, history, and delivery preferences
+│   │   │   ├── openingQuestions.json  Starter-question content
+│   │   │   └── conversation.css       Conversation layout and appearance
 │   │   ├── modes/             Reader mode choices, option controls, and labels
 │   │   ├── appearance/        Theme choices and shared styles
 │   │   ├── costs/             Cost buttons, dialogs, formatting, and summary state
@@ -72,6 +81,33 @@ The VS Code settings hide generated dependency/cache/build folders from Explorer
 delete them or affect execution. Open **the Archivist folder itself** in VS Code for those
 project settings to apply. You can change `files.exclude` whenever you want to inspect a cache.
 
+## Project skills and personal skills
+
+Project skills live in `.agents/skills/` and belong in Git with Archivist. Each folder contains
+one `SKILL.md`: a named, task-specific workflow that points to the project's maintained rules,
+code, and operating guides. Open Archivist as Codex's working folder for repository skill
+discovery; a session opened in a parent directory does not automatically scan every child
+project. See [Codex's documented skill locations](https://developers.openai.com/codex/skills#where-to-save-skills).
+
+| Project skill | When it helps |
+| --- | --- |
+| [archivist-answer-investigation](../../.agents/skills/archivist-answer-investigation/SKILL.md) | Explain an incorrect or incomplete answer by following the actual request, evidence, and presentation. |
+| [archivist-change-verification](../../.agents/skills/archivist-change-verification/SKILL.md) | Review a change for commit readiness or verify a significant migration. |
+| [archivist-deployment](../../.agents/skills/archivist-deployment/SKILL.md) | Prepare or diagnose a Render release and perform operations already authorized by the owner. |
+
+Personal skills live outside this checkout. The owner's existing installation uses
+`~/.codex/skills/`; its reusable skills remain there:
+
+- `codebase-coach`, `guided-change`, and `project-interview-practice` support learning across projects.
+- `file-introductions` and `documentation-maintainer` provide general writing/maintenance workflows.
+- `rag-investigator` and `archive-source-survey` provide methods reusable in other archive projects.
+
+The project skills have distinct names and work without that personal installation. They add
+Archivist-specific paths and checks rather than copying the personal skills. Keep standing rules
+in [AGENTS.md](../../AGENTS.md), task procedures in skills, and detailed explanations in the
+existing guides. For example, the [file-introduction convention](../guides/file_introductions.md)
+already belongs to the repository even when the personal `file-introductions` skill is absent.
+
 ## Why both backend and src?
 
 `backend/` is the Python project's boundary. It contains source code, but also tests, scripts,
@@ -98,14 +134,15 @@ things live; this lookup explains why you would go there. Backend paths below ar
 | What you want to find | Start here |
 | --- | --- |
 | Startup configuration, readiness, and screen selection | [App.tsx](../../frontend/src/App.tsx) |
-| The page's submit handler and component assembly | [chat/ConversationScreen.tsx](../../frontend/src/chat/ConversationScreen.tsx) |
-| The question field and submit button | [chat/ConversationComposer.tsx](../../frontend/src/chat/ConversationComposer.tsx) |
-| Pending turns, requests, retries, and returned answers | [chat/useConversation.ts](../../frontend/src/chat/useConversation.ts) |
-| Future-answer choices and their controls | [chat/useAnswerSettings.ts](../../frontend/src/chat/useAnswerSettings.ts), [chat/ConversationSettingsPanel.tsx](../../frontend/src/chat/ConversationSettingsPanel.tsx) |
+| The page's submit handler and component assembly | [conversation/ConversationScreen.tsx](../../frontend/src/conversation/ConversationScreen.tsx) |
+| The question field and submit button | [conversation/components/ConversationComposer.tsx](../../frontend/src/conversation/components/ConversationComposer.tsx) |
+| Pending turns, requests, retries, and returned answers | [conversation/behavior/useConversation.ts](../../frontend/src/conversation/behavior/useConversation.ts) |
+| Browser turn records, history preparation, and identifiers | [conversation/behavior/conversationData.ts](../../frontend/src/conversation/behavior/conversationData.ts) |
+| Future-answer choices and their controls | [conversation/behavior/useAnswerSettings.ts](../../frontend/src/conversation/behavior/useAnswerSettings.ts), [conversation/components/ConversationSettingsPanel.tsx](../../frontend/src/conversation/components/ConversationSettingsPanel.tsx) |
 | The request URL, JSON body, and response types | [api/client.ts](../../frontend/src/api/client.ts) |
 | Decoding progressive network messages | [api/ndjson.ts](../../frontend/src/api/ndjson.ts) |
-| Saved delivery preference and elapsed-time labels | [chat/delivery.ts](../../frontend/src/chat/delivery.ts) |
-| An answer and its citation/source components | [chat/ConversationTurnCard.tsx](../../frontend/src/chat/ConversationTurnCard.tsx), [sources/](../../frontend/src/sources/) |
+| Saved delivery preference and elapsed-time labels | [conversation/behavior/answerDelivery.ts](../../frontend/src/conversation/behavior/answerDelivery.ts) |
+| An answer and its citation/source components | [conversation/components/ConversationTurnCard.tsx](../../frontend/src/conversation/components/ConversationTurnCard.tsx), [sources/](../../frontend/src/sources/) |
 | Tour state, replay, and the first-source tip | [onboarding/useOnboarding.ts](../../frontend/src/onboarding/useOnboarding.ts) |
 
 The [frontend component guide](frontend_components.md) explains React components, props, and

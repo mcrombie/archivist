@@ -336,7 +336,7 @@ Two controls are temporarily hidden but kept in code:
 - **Evidence scope** (retrieved passages versus the experimental full-book strategy) appears only on
   deployments that enable full-book answers.
 - **Fine-grained overrides** for Historiographical lens, Voice, and Worldview sit behind
-  `INTERPRETIVE_OVERRIDES_VISIBLE` in `frontend/src/chat/ConversationComposer.tsx`. Changing one marks the preset as customized, and
+  `INTERPRETIVE_OVERRIDES_VISIBLE` in `frontend/src/conversation/components/ConversationSettingsPanel.tsx`. Changing one marks the preset as customized, and
   Reset to mode restores the active mode's defaults.
 
 When the overrides are shown, each preset's fixed perspective copy explains the current framing:

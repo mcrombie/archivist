@@ -569,6 +569,8 @@ def _validate_budget(
         )
 
 
+# Question trail, step 22 of 34 entry: build a bounded packet of source-linked evidence
+# units in retrieval order. These selected passages, not the whole book, feed authoring.
 def build_retrieval_dossier(
     question: str,
     finalized_chunks: Sequence[Mapping[str, object]],

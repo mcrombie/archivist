@@ -35,8 +35,9 @@ Run local command examples from the repository root unless the guide explicitly 
 
 | Document | Purpose |
 | --- | --- |
-| [System overview](architecture/system_overview.md) | The frontend/backend boundary and a question's journey. |
+| [System overview and question trail](architecture/system_overview.md) | A 34-checkpoint tutorial matching the source comments, including branches and returns to the UI. |
 | [Project structure](architecture/project_structure.md) | Directory tree and task-to-file lookup. |
+| [Project and personal skills](architecture/project_structure.md#project-skills-and-personal-skills) | Repository workflows under `.agents/skills/` and reusable personal skills outside the checkout. |
 | [Frontend components](architecture/frontend_components.md) | Find each React component and understand state, props, and callbacks. |
 | [Answer delivery](architecture/answer_delivery.md) | Complete and progressive responses over the HTTP boundary. |
 | [Reader modes](architecture/archivist_modes.md) | Mode choices, prompts, and the separation between interpretation and evidence. |

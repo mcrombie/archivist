@@ -14,15 +14,19 @@ Public demo address: [Archivist](https://archivist.mcrombie.com).
 
 - [Documentation index](docs/README.md): choose current guidance, a proposal, or a historical record.
 - [Trace a question and its answer](docs/architecture/system_overview.md#follow-one-submitted-question):
-  the main reading path from the React form through Python and back to the screen.
+  34 learning checkpoints with matching source comments, branches, and return paths from the
+  React form through Python and back to the screen.
 - [Project structure and task-to-file map](docs/architecture/project_structure.md): find a file by
   the responsibility you want to understand.
 - [Frontend components](docs/architecture/frontend_components.md): find the React screens and learn
-  how components display controls, hooks manage state, and API helpers handle requests and streams.
+  how `conversation/components/` displays the UI, `conversation/behavior/` manages its state and
+  workflow, and API helpers handle requests and streams.
   The naming guide explains `Screen`, `Panel`, and other UI roles, starting at `ConversationScreen.tsx`.
 - [Backend commands](backend/README.md): Python setup, imports, tests, and virtual environments.
 - [File introduction convention](docs/guides/file_introductions.md): plain-language and technical
   explanations at the top of source files.
+- [Project and personal skills](docs/architecture/project_structure.md#project-skills-and-personal-skills):
+  find Archivist's shared agent workflows and distinguish them from personal learning tools.
 
 ## Local setup
 

@@ -2088,6 +2088,8 @@ def tracked_responses_create(client: object, *, operation: str, **request: Any) 
     return response
 
 
+# Question trail, step 25 of 34 entry (authoring): call the provider through its SDK and
+# retain usage even when structured parsing fails. This shared helper also serves other callers.
 def tracked_responses_parse(client: object, *, operation: str, **request: Any) -> object:
     """Call the structured-output helper while retaining completed-response usage.
 
@@ -2290,6 +2292,8 @@ def tracked_responses_stream(
     )
 
 
+# Question trail, step 18 of 34 provider boundary: enforce spending, call the embeddings
+# SDK, and record usage. Return the vector response to embed_query in retrieval/retrieval.py.
 def tracked_embeddings_create(client: object, *, operation: str, **request: Any) -> object:
     enforce_usage_budget()
     enforce_request_operation_cost_ceiling(

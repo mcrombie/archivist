@@ -12,10 +12,10 @@ import { readFileSync } from "node:fs";
 
 import { createServer } from "vite";
 
-const screenSource = readFileSync(new URL("../src/chat/ConversationScreen.tsx", import.meta.url), "utf8");
-const composerSource = readFileSync(new URL("../src/chat/ConversationComposer.tsx", import.meta.url), "utf8");
-const settingsSource = readFileSync(new URL("../src/chat/ConversationSettingsPanel.tsx", import.meta.url), "utf8");
-const turnSource = readFileSync(new URL("../src/chat/ConversationTurnCard.tsx", import.meta.url), "utf8");
+const screenSource = readFileSync(new URL("../src/conversation/ConversationScreen.tsx", import.meta.url), "utf8");
+const composerSource = readFileSync(new URL("../src/conversation/components/ConversationComposer.tsx", import.meta.url), "utf8");
+const settingsSource = readFileSync(new URL("../src/conversation/components/ConversationSettingsPanel.tsx", import.meta.url), "utf8");
+const turnSource = readFileSync(new URL("../src/conversation/components/ConversationTurnCard.tsx", import.meta.url), "utf8");
 const tourSource = readFileSync(
   new URL("../src/onboarding/OnboardingTour.tsx", import.meta.url),
   "utf8"

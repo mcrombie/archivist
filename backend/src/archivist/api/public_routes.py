@@ -303,6 +303,10 @@ def _preflight_public_progressive_question(
         ) from None
 
 
+# Question trail, step 8 of 34 (public): Coordinate answering with the validated request
+# and the server's settings. Check answer availability and, when provider work is
+# needed, the spending limits. Call answer_project_question_result below, then check
+# what answer and source details may be returned to the public browser.
 def _run_public_question(
     request: PublicQuestionRequest,
     settings: ExposureSettings,
@@ -390,6 +394,8 @@ def _run_public_question(
                 answer_kwargs["archivist_mode"] = request.archivist_mode
             if progress_callback is not None:
                 answer_kwargs["progress_callback"] = progress_callback
+            # Question trail, step 9 of 34 call: answer_project_question_result is defined in
+            # backend/src/archivist/services/web_project.py. Return here for public release checks.
             answer_result = answer_project_question_result(
                 "current",
                 request.question,
@@ -404,6 +410,8 @@ def _run_public_question(
                     answer_result.final_chunks,
                 ):
                     raise PublicSourceError("prepared answer exceeded the public quotation boundary")
+                # Question trail, step 29 of 34 call: public_source_payload is defined in
+                # backend/src/archivist/api/public_sources.py. Build restricted references.
                 sources = public_source_payload(
                     answer_result.answer,
                     answer_result.final_chunks,
@@ -459,11 +467,16 @@ def _run_public_question(
                     answer_kwargs["stream_milestone_callback"] = stream_milestone_callback
                 if application_compiled:
                     answer_kwargs["application_compiled"] = True
+                # Question trail, step 9 of 34 call: answer_project_question_result is defined in
+                # backend/src/archivist/services/web_project.py. Return here for public release checks.
                 answer_result = answer_project_question_result(
                     "current",
                     request.question,
                     **answer_kwargs,
                 )
+                # Question trail, step 29 of 34 resume: reject failed outcomes and excessive quotations
+                # before releasing the answer. This is separate from model-output checks in step 26.
+                # After the service returns, report the stage; the checks themselves follow below.
                 emit_progress(progress_callback, AnswerProgressStage.CHECKING_RELEASE)
                 if claim_release_failed:
                     raise PublicSourceError("provisional claim did not pass release gate")
@@ -484,6 +497,8 @@ def _run_public_question(
                     audit_chunks,
                 ):
                     raise PublicSourceError("answer exceeded the public quotation boundary")
+                # Question trail, step 29 of 34 call: public_source_payload is defined in
+                # backend/src/archivist/api/public_sources.py. Build restricted references.
                 sources = public_source_payload(
                     answer_result.answer,
                     answer_result.final_chunks,
@@ -499,6 +514,9 @@ def _run_public_question(
             application_compiled=application_compiled,
             answer_status=answer_result.status,
         )
+        # Question trail, step 30 of 34 return: assemble the public response dictionary.
+        # Complete delivery returns through public_question to FastAPI's JSON serializer;
+        # Progressive wraps it as a final frame in api/progressive_delivery.py. Browser: step 31.
         return {
             "answer": answer_result.answer,
             "answer_status": answer_result.status,
@@ -672,6 +690,8 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
             "answer_strategy": strategy.value if strategy is not None else None,
         }
 
+    # Question trail, step 7 of 34 boundary: this middleware wraps the route handler.
+    # It can reject a request before the validated question reaches public_question below.
     @public_app.middleware("http")
     async def public_security_boundary(request: Request, call_next):
         is_question = request.method == "POST" and request.url.path in {
@@ -889,6 +909,8 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
                 },
             ) from None
 
+    # Question trail, step 7 of 34 (Complete/public): Receive the browser's POST at this URL.
+    # FastAPI parses and validates its JSON as PublicQuestionRequest before calling us.
     @public_app.post("/api/projects/current/question")
     def public_question(
         request: PublicQuestionRequest,
@@ -896,10 +918,14 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
     ) -> dict[str, object]:
         token = _PUBLIC_REQUEST_ID.set(getattr(http_request.state, "public_request_id", None))
         try:
+            # Question trail, step 8 of 34 call: _run_public_question is defined above in this file,
+            # backend/src/archivist/api/public_routes.py. Pass the request and server settings.
             return _run_public_question(request, settings)
         finally:
             _PUBLIC_REQUEST_ID.reset(token)
 
+    # Question trail, step 7 of 34 (Progressive/public): Receive the streamed-answer request.
+    # Preflight it, then arrange for the worker below to call the shared step 8 function.
     @public_app.post("/api/projects/current/question/progressive")
     async def public_progressive_question(
         request: PublicQuestionRequest,
@@ -921,6 +947,8 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
         ) -> dict[str, object]:
             worker_token = _PUBLIC_REQUEST_ID.set(request_id)
             try:
+                # Question trail, step 8 of 34 call (Progressive): _run_public_question is defined in
+                # this file, backend/src/archivist/api/public_routes.py. Add progress callbacks.
                 return _run_public_question(
                     request,
                     settings,
@@ -931,6 +959,9 @@ def _create_public_app(settings: ExposureSettings) -> FastAPI:
             finally:
                 _PUBLIC_REQUEST_ID.reset(worker_token)
 
+        # Question trail, step 30 of 34 transport setup: _progressive_answer_response is
+        # defined in backend/src/archivist/api/progressive_delivery.py. Set up delivery now;
+        # its worker executes steps 8 onward before it can send the final response.
         response = _progressive_answer_response(
             run_progressive,
             public=True,

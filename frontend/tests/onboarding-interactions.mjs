@@ -70,7 +70,7 @@ before(async () => {
     appType: "custom", logLevel: "silent", server: { middlewareMode: true },
     optimizeDeps: { noDiscovery: true, include: [] }
   });
-  ({ ConversationScreen } = await server.ssrLoadModule("/src/chat/ConversationScreen.tsx"));
+  ({ ConversationScreen } = await server.ssrLoadModule("/src/conversation/ConversationScreen.tsx"));
   onboarding = await server.ssrLoadModule("/src/onboarding/onboarding.ts");
   globalThis.fetch = async (url, init) => {
     requests.push({ url, method: init?.method });

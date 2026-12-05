@@ -5678,3 +5678,82 @@ dry run accepts the frozen lock and selects backend/.venv; it installs or downlo
 Only the build and start settings differ in the parsed service configuration. These checks do
 not establish a successful Render deployment. Changes are left for the owner's manual commit,
 push, and deployment; no live question, provider call, or private-disk operation was performed.
+
+
+## 2026-12-04 - Separate personal skills from Archivist workflows
+
+Added three repository skills under .agents/skills/: archivist-answer-investigation,
+archivist-change-verification, and archivist-deployment. They point to Archivist's actual code,
+standing rules, and maintained guides, and do not require the owner's personal skills. The seven
+reusable personal skills remain outside the repository in their existing installation. Distinct
+names keep the project workflows separate from the general teaching and investigation methods.
+
+The project structure guide now maps both scopes, with navigation from the root README and
+documentation index. AGENTS.md explains where each kind of instruction belongs. While preparing
+the deployment skill, corrected the runbook's manual-only implication: the December 1 dashboard
+showed the fix deployed by Blueprint, and Blueprint Auto Sync is separate from service auto-deploy.
+No service setting or deployed resource was changed during this organization work.
+
+All three skills passed the skill creator's validator. The local-link check resolved 125 links
+and anchors; names are unique and the new skill files are not ignored by Git. File hashes confirm
+that all 14 files in the seven personal skills, the existing question-trail comments and queued
+manuscript exercise, application source, and preserved evidence were left unchanged by this task.
+Earlier journal bytes are preserved. No application test suite or live skill execution was run;
+these were instruction and documentation changes. Automatic discovery should be checked from a
+Codex session whose working folder is Archivist. The changes remain uncommitted.
+
+
+## 2026-12-04 - Make conversation components and behavior visible in the folder tree
+
+The owner wanted the file tree to reinforce the component map used during code tracing.
+Renamed frontend/src/chat/ to conversation/ and kept ConversationScreen.tsx at its entry point.
+Six visual pieces now live in components/, while behavior/ contains useConversation,
+useAnswerSettings, conversationData (formerly conversation.ts), and answerDelivery (formerly
+delivery.ts). Starter questions stay beside the screen; chat.css is now conversation.css.
+Source, cost, and onboarding features retain their own ownership. Folder nesting communicates
+responsibility; the React component tree still describes which components render other ones.
+
+Updated imports, existing tests' source paths, current architectural guides, the project skill's
+turn-card link, and the educational question-trail pointers. Existing file introductions remain,
+with the data helper clarified as browser records and history preparation rather than database
+access. No application logic, API contract, saved key, styling rule, or starter question changed.
+
+Verification: all five frontend test commands and the TypeScript/Vite production build passed,
+including 34 React/jsdom interaction tests. The initial sandbox attempt could not launch esbuild;
+the same offline checks passed with the local-process permission. An import-normalized syntax-tree
+comparison found all 47 TypeScript files unchanged apart from import paths and comments. All seven
+existing test files preserve their assertions; CSS rules and static assets are unchanged. The
+checkout audit resolved 123 local links/headings, accounted for all 13 moves, and confirmed that
+earlier uncommitted work, historical records, and the staging index were preserved. No backend
+suite, live provider request, commit, push, or deployment was performed for this frontend move.
+
+
+## 2026-12-05 - Complete the question trail as a repository tutorial
+
+Completed the owner's question-to-answer reading trail with 34 numbered learning checkpoints,
+retaining steps 1-15 and extending through retrieval, authoring, public release, HTTP delivery,
+React state updates, and the displayed answer. The count describes tutorial boundaries for an
+ordinary current-project public RAG/Professional/Complete request, not every helper invocation
+or a universal execution count. Early returns and alternate delivery/answering paths are explicit.
+
+The maintained system overview is now the trail's index, with the numbered map and instructions
+for reading call, entry, return, branch, and render markers. Both call sites and owning functions
+identify the relevant step and definition location. Same-file wrappers, framework/library
+boundaries, and progressive work that overlaps server processing are distinguished. Existing
+personalization, data, retrieval, prompt, API, and UI behavior are unchanged.
+
+The review clarified several teaching pitfalls: a shared helper can have multiple callers;
+the local planning branch returns before supplied-plan validation; the current workflow searches
+the resolved question rather than executing all QuestionPlan facets; timing helpers and progress
+notifications do not perform the work they describe; Complete waiting labels run on a timer;
+and Python returns data while React redraws after the browser updates its state. The manuscript
+structure knowledge exercise remains queued for later, not implemented here.
+
+Verification: all 34 checkpoints are present and ordered once in the tutorial map. The source-path
+and Markdown checks resolved 65 source references and 77 documentation links/anchors. All 15 changed
+Python modules retain identical syntax trees and string literals; all 10 changed TypeScript/TSX
+modules emit identical JavaScript with comments removed. Ruff on affected Python files, TypeScript
+no-emit checking, and whitespace checks pass. Application tests were not rerun for this comment/
+documentation-only change; these checks do not establish production behavior or paid answer quality.
+Earlier work, retained evidence, journal bytes, and the staging index were preserved. No commit,
+push, deployment, or live provider request was made.

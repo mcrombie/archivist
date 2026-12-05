@@ -9,7 +9,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./appearance/styles.css";
-import "./chat/chat.css";
+import "./conversation/conversation.css";
 import { DEFAULT_THEME } from "./appearance/themes";
 
 // Every visit opens in the default theme; paint it before React mounts to avoid a flash.

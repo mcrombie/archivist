@@ -7,15 +7,15 @@
  * progressive answers are available; keep theme and request handling outside.
  */
 import { useState } from "react";
-import { DEFAULT_ANSWER_STRATEGY } from "../api/client";
-import type { AnswerFacets, AnswerStrategy, ArchivistModeId } from "../api/client";
-import { DEFAULT_ARCHIVIST_MODE, modeDefaultFacets } from "../modes/modes";
+import { DEFAULT_ANSWER_STRATEGY } from "../../api/client";
+import type { AnswerFacets, AnswerStrategy, ArchivistModeId } from "../../api/client";
+import { DEFAULT_ARCHIVIST_MODE, modeDefaultFacets } from "../../modes/modes";
 import {
   DEFAULT_RESPONSE_DELIVERY,
   persistResponseDelivery,
   storedResponseDelivery
-} from "./delivery";
-import type { ResponseDelivery } from "./delivery";
+} from "./answerDelivery";
+import type { ResponseDelivery } from "./answerDelivery";
 
 export function useAnswerSettings(progressiveAvailable: boolean) {
   // Perspective is a per-visit advanced setting, so every visit starts in Professional.

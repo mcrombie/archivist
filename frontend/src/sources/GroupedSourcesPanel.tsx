@@ -9,6 +9,8 @@ import type { DisplayGroup } from "../api/client";
 import { scopedSourceAnchor } from "./sourceNavigation";
 import { Copy } from "lucide-react";
 
+// Question trail, step 34 of 34 development source view: render supplied passage groups.
+// ConversationTurnCard uses this instead of PublicSourcesPanel on the development interface.
 export function GroupedSourcesPanel({
   title,
   groups,

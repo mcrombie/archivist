@@ -595,8 +595,10 @@ the existing timing logger/payload, and release a public slot only after worker 
 both finish. A browser disconnect must not cancel an already-running answer worker.
 
 Frontend components have individual files grouped by feature. `frontend/src/App.tsx` owns
-startup; `frontend/src/chat/ConversationScreen.tsx` coordinates the page, and `chat/useConversation.ts`
-owns conversation state and the request/retry lifecycle. Keep shared helpers
+startup; `frontend/src/conversation/ConversationScreen.tsx` coordinates the page. Within that
+feature, `components/` holds its visual pieces and `behavior/` holds conversation state,
+request coordination, and supporting rules. `behavior/useConversation.ts` owns the request/retry
+lifecycle. Keep shared helpers
 near their feature and use direct imports. Earlier tools under `frontend/src/archive-tools/` remain
 outside the current App navigation. See `docs/architecture/frontend_components.md`.
 
@@ -615,8 +617,8 @@ the `data-vibe` CSS attribute, event strings, request fields, and persisted keys
 
 `frontend/src/api/ndjson.ts` decodes progressive HTTP bodies into JSON values. Keep UTF-8 buffering,
 line/frame limits, ordered awaited callbacks, cancellation on errors, and reader-lock release
-there. `api/client.ts` owns protocol validation and request handling; `chat/delivery.ts` owns
-the saved delivery preference and waiting-time formatting. The API layer does not import chat
+there. `api/client.ts` owns protocol validation and request handling; `conversation/behavior/answerDelivery.ts` owns
+the saved delivery preference and waiting-time formatting. The API layer does not import conversation
 presentation helpers.
 
 Do not rewrite frozen Git-path allowlists, sealed artifacts, or historical measurements to
@@ -652,6 +654,16 @@ frontend refactors should preserve both existing turn snapshots and future-setti
 If the suite cannot run because of an environment or filesystem failure, report that distinction;
 do not describe an unrun check as passing. Live Render/Cloudflare behavior, paid model behavior,
 and provider streaming require separately authorized smoke tests and are not proven offline.
+
+## Project skills
+
+Archivist-specific workflows live in `.agents/skills/`, with distinct `archivist-` names.
+Use them for matching answer investigations, change verification, or deployment tasks; they
+do not make those workflows mandatory for unrelated work. Each skill must work from the
+repository without depending on an owner's personal skill installation. Keep standing rules
+here and detailed commands in their maintained guides rather than duplicating them in skills.
+The skill map and personal/project distinction live in
+`docs/architecture/project_structure.md#project-skills-and-personal-skills`.
 
 ## Documentation duties
 

@@ -10,6 +10,8 @@ import type { SourceReference } from "../api/client";
 import { CitationText } from "./CitationText";
 import { BookOpen } from "lucide-react";
 
+// Question trail, step 34 of 34 entry: split the returned answer into paragraphs.
+// Other screens reuse this component; its conversation caller is ConversationTurnCard.
 export function CitedTextPanel({
   title,
   body,
@@ -34,6 +36,8 @@ export function CitedTextPanel({
         <div className="answer-copy">
           {paragraphs.map((paragraph, index) => (
             <p key={index}>
+              {/* Question trail, step 34 of 34 render: CitationText is defined in
+                  frontend/src/sources/CitationText.tsx. Match markers to supplied sources. */}
               <CitationText body={paragraph} sources={sources} sourceScopeId={sourceScopeId} />
             </p>
           ))}

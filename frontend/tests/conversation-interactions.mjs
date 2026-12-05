@@ -48,7 +48,7 @@ before(async () => {
   ({ createRoot } = await import("react-dom/client"));
   server = await createServer({ appType: "custom", logLevel: "silent", server: { middlewareMode: true },
     optimizeDeps: { noDiscovery: true, include: [] } });
-  ({ ConversationScreen } = await server.ssrLoadModule("/src/chat/ConversationScreen.tsx"));
+  ({ ConversationScreen } = await server.ssrLoadModule("/src/conversation/ConversationScreen.tsx"));
   globalThis.fetch = (url, init) => {
     if (url.startsWith("/api/costs/summary?")) {
       costRequests.push(url);

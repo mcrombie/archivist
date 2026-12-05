@@ -60,9 +60,9 @@ before(async () => {
     appType: "custom", logLevel: "silent", server: { middlewareMode: true },
     optimizeDeps: { noDiscovery: true, include: [] }
   });
-  ({ ConversationScreen } = await server.ssrLoadModule("/src/chat/ConversationScreen.tsx"));
-  ({ ConversationComposer } = await server.ssrLoadModule("/src/chat/ConversationComposer.tsx"));
-  ({ useAnswerSettings } = await server.ssrLoadModule("/src/chat/useAnswerSettings.ts"));
+  ({ ConversationScreen } = await server.ssrLoadModule("/src/conversation/ConversationScreen.tsx"));
+  ({ ConversationComposer } = await server.ssrLoadModule("/src/conversation/components/ConversationComposer.tsx"));
+  ({ useAnswerSettings } = await server.ssrLoadModule("/src/conversation/behavior/useAnswerSettings.ts"));
   globalThis.fetch = async (url, init) => {
     assert.equal(url, "/api/projects/current/question", "tests must use only the mocked complete-answer endpoint");
     assert.equal(init.method, "POST");

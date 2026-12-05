@@ -3,7 +3,7 @@
  * tools and base styles used by the reading interface.
  *
  * Technical role: Define global color/type tokens, document resets, workspace and answer
- * layouts, and responsive rules. Feature styles such as chat.css layer more specific selectors
+ * layouts, and responsive rules. Feature styles such as conversation.css layer more specific selectors
  * and theme variables on top.
  */
 

@@ -253,6 +253,8 @@ def _display_title(chunk: Mapping[str, object]) -> str:
     return "Manuscript passage"
 
 
+# Question trail, step 29 of 34 entry (public): require verified edition locators, keep source
+# numbering, and allow only bounded excerpts. Missing identity/locator data blocks release.
 def public_source_payload(
     answer: str,
     chunks: Sequence[Mapping[str, object]],

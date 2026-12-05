@@ -98,6 +98,8 @@ def _remaining_provider_deadline_seconds(deadline_ns: int) -> float:
     return max(0.0, (deadline_ns - perf_counter_ns()) / 1_000_000_000)
 
 
+# Question trail, step 16 of 34 helper: read the local plan's broad-synthesis trait.
+# This selects a writing target, not a retrieval query or a guaranteed answer length.
 def _authored_answer_length_target_for_plan(
     plan: object,
 ) -> AuthoredAnswerLengthTarget:
@@ -110,6 +112,9 @@ def _authored_answer_length_target_for_plan(
     return authored_answer_length_target(scope)
 
 
+# Question trail, step 12 of 34: Continue from services/web_project.py with the question,
+# resolved turn, and prepared materials. Coordinate the current answering workflow
+# below, then return its structured result to the service.
 def run_retrieved_answer(
     *,
     original_question: str,
@@ -131,7 +136,15 @@ def run_retrieved_answer(
 
     pipeline_started_ns = perf_counter_ns()
     timings: dict[str, float] = {}
+    # Question trail, step 13 of 34 call: build_question_plan is defined in
+    # backend/src/archivist/retrieval/query_planning.py.
+    # This call supplies no planner output, so it uses local rules in steps 14-15.
+    # Their returns resume here. The plan is used for length/reporting; step 17
+    # searches standalone_question directly, not every facet stored in this plan.
     plan = build_question_plan(resolved_turn)
+    # Question trail, step 16 of 34 resume: after planning returns, choose the length target
+    # through _authored_answer_length_target_for_plan, defined above in this file.
+    # Then check corpus integrity and the social-question branch before retrieval.
     answer_length_target = (
         None
         if archivist_mode is ArchivistMode.ESSENTIAL
@@ -161,6 +174,8 @@ def run_retrieved_answer(
             answer_strategy_version=AUTHORED_RESPONSE_POLICY_VERSION,
         )
 
+    # Question trail branch: a recognized social question skips manuscript steps 17-26.
+    # Its separate character answer returns to the service (step 28).
     if is_character_conversation_question(original_question, archivist_mode):
         # This is a deliberately narrow non-evidentiary route. A direct social
         # question should not pay for or disclose irrelevant manuscript retrieval,
@@ -234,6 +249,8 @@ def run_retrieved_answer(
         ),
     )
     try:
+        # Question trail, step 17 of 34 call: retrieve_from_collection is defined in
+        # backend/src/archivist/retrieval/retrieval.py. Search with the resolved question.
         retrieval_results = retrieve_from_collection(
             resolved_turn.standalone_question,
             collection_handle,
@@ -283,11 +300,15 @@ def run_retrieved_answer(
             },
             answer_strategy_version=AUTHORED_RESPONSE_POLICY_VERSION,
         )
+    # Question trail, step 21 of 34 call: plan_context_chunks is defined in
+    # backend/src/archivist/retrieval/retrieval.py. Finalize the ordered passage context.
     retrieval_outcome = plan_context_chunks(retrieval_results, chunks=chunks)
     timings["retrieval"] = _elapsed_ms(retrieval_started_ns)
 
     emit_progress(progress_callback, AnswerProgressStage.CHECKING_EVIDENCE)
     compilation_started_ns = perf_counter_ns()
+    # Question trail, step 22 of 34 call: build_retrieval_dossier is defined in
+    # backend/src/archivist/answering/evidence_dossier.py. Package selected evidence within limits.
     dossier: RetrievalDossier = build_retrieval_dossier(
         resolved_turn.standalone_question,
         retrieval_outcome.final_chunks,
@@ -304,10 +325,14 @@ def run_retrieved_answer(
         chunk["paragraph_start"] = unit.source.paragraph_start
         chunk["paragraph_end"] = unit.source.paragraph_end
         dossier_chunks.append(chunk)
+    # Question trail, step 23 of 34 call: compile_evidence_packet is defined in
+    # backend/src/archivist/answering/evidence_compiler.py. Prepare direct cited excerpts.
     packet = compile_evidence_packet(
         resolved_turn.standalone_question,
         dossier_chunks,
     )
+    # Question trail, step 23 of 34 call: render_direct_evidence_answer is defined in
+    # backend/src/archivist/answering/evidence_compiler.py. Keep this answer for Essential/fallback.
     direct = render_direct_evidence_answer(packet)
     timings["evidence_gate"] = _elapsed_ms(compilation_started_ns)
     compiler_diagnostics = {
@@ -322,6 +347,8 @@ def run_retrieved_answer(
 
     emit_progress(progress_callback, AnswerProgressStage.PREPARING_CONTEXT)
 
+    # Question trail branch: no evidence or Essential skips authoring steps 24-26,
+    # uses the direct result, and rejoins at step 27. Generated modes continue below.
     if not dossier.units:
         generation = _retrieval_authored_generation_trace(
             mode=archivist_mode,
@@ -386,6 +413,8 @@ def run_retrieved_answer(
                 ),
             )
             try:
+                # Question trail, step 24 of 34 call: generate_authored_response is defined in
+                # backend/src/archivist/answering/authored_response.py. Prepare one writing attempt.
                 authored = generate_authored_response(
                     authoring_client,
                     question=original_question,
@@ -412,6 +441,8 @@ def run_retrieved_answer(
                     failure_code=authored_failure_code_for_exception(exc),
                 )
         timings["answer_generation"] = _elapsed_ms(generation_started_ns)
+        # Question trail, step 27 of 34 resume: choose the accepted authored answer or the
+        # direct answer from step 23. The response status records when fallback was needed.
         generated = (
             authored.status is AuthoredResponseStatus.GENERATED
             and authored.answer is not None
@@ -449,12 +480,18 @@ def run_retrieved_answer(
             else ("direct_answer" if packet.cards else "indeterminate")
         )
 
+    # Question trail, step 27 of 34 join: keep answer text and source ordering from the same
+    # path, then return AnswerModeResult to answer_project_question_result (step 28).
+    # AnswerModeResult is defined in backend/src/archivist/answering/rag_pipeline.py;
+    # using that shared result type does not execute the historical pipeline in that file.
     returned_chunks = (
         dossier_chunks
         if status == "retrieval_authored"
         else list(packet.source_chunks)
     )
 
+    # Validation for authored prose already happened at step 26. This is a progress
+    # notification, not another model call or a second validation pass.
     emit_progress(progress_callback, AnswerProgressStage.VALIDATING_ANSWER)
     timings["answer_validation"] = 0.0
     timings["pipeline_total"] = _elapsed_ms(pipeline_started_ns)

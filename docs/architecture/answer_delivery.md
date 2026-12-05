@@ -21,7 +21,7 @@ into newline-delimited JSON values. A network chunk can split a line or a UTF-8 
 reader buffers partial input, enforces the existing character limit, and awaits callbacks in
 order. It cancels the reader on parsing/callback errors and always releases its lock.
 [api/client.ts](../../frontend/src/api/client.ts) validates the progressive protocol fields and
-handles the event sequence. [chat/delivery.ts](../../frontend/src/chat/delivery.ts) contains UI
+handles the event sequence. [conversation/behavior/answerDelivery.ts](../../frontend/src/conversation/behavior/answerDelivery.ts) contains UI
 helpers for the saved delivery choice and elapsed-time labels; it does not parse network data.
 
 ## Shared current pipeline

@@ -2,7 +2,7 @@
  * Plain language: Run the conversation: accept questions, remember the thread, show responses,
  * and connect settings, costs, and the optional product tour.
  *
- * Technical role: Compose the conversation screen using useConversation for requests,
+ * Technical role: Assemble components/ using behavior/useConversation for requests,
  * useAnswerSettings for future-answer choices, and useOnboarding for tour progress.
  * Own page refs, theme, cost presentation, clipboard/confirmation actions, and the
  * coordination between those features; handleFormSubmit passes the draft to the conversation hook.
@@ -23,14 +23,14 @@ import { OnboardingTour } from "../onboarding/OnboardingTour";
 import { useOnboarding } from "../onboarding/useOnboarding";
 import { errorMessage } from "../shared/errors";
 import type { Notice } from "../shared/NoticeBanner";
-import type { ChatTurn } from "./conversation";
-import { ConversationComposer } from "./ConversationComposer";
-import { ConversationTurnCard } from "./ConversationTurnCard";
-import { NewConversationButton } from "./NewConversationButton";
-import { ActiveConversationBanner } from "./ActiveConversationBanner";
-import { ConversationStarterPanel } from "./ConversationStarterPanel";
-import { useAnswerSettings } from "./useAnswerSettings";
-import { useConversation } from "./useConversation";
+import type { ChatTurn } from "./behavior/conversationData";
+import { ConversationComposer } from "./components/ConversationComposer";
+import { ConversationTurnCard } from "./components/ConversationTurnCard";
+import { NewConversationButton } from "./components/NewConversationButton";
+import { ActiveConversationBanner } from "./components/ActiveConversationBanner";
+import { ConversationStarterPanel } from "./components/ConversationStarterPanel";
+import { useAnswerSettings } from "./behavior/useAnswerSettings";
+import { useConversation } from "./behavior/useConversation";
 import { CircleHelp, Library } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -134,8 +134,14 @@ export function ConversationScreen({
     }, 80);
   }
 
+  // Question trail, step 2 of 34: Receive the form event from ConversationComposer.
+  // Both question boxes below pass onSubmit={handleFormSubmit} as a callback.
+  // ConversationComposer invokes it when React delivers the form's submit event.
   async function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    // Keep the browser's normal form submission from navigating away or reloading the page.
     event.preventDefault();
+    // Question trail, step 3 of 34 call: submitQuestion is defined in
+    // frontend/src/conversation/behavior/useConversation.ts. Pass the current question text.
     await submitQuestion(question);
   }
 
@@ -371,6 +377,9 @@ export function ConversationScreen({
           <ol className="conversation-thread" aria-label="Conversation turns">
             {turns.map((turn, index) => (
               <li key={turn.id} className={`turn-list-item is-${turn.status}`}>
+                {/* Question trail, step 33 of 34 render: ConversationTurnCard is defined in
+                    frontend/src/conversation/components/ConversationTurnCard.tsx.
+                    React renders updated turns; Python does not call this component. */}
                 <ConversationTurnCard
                   turn={turn}
                   turnNumber={index + 1}

@@ -1,6 +1,6 @@
 /**
  * Plain language: Describe what the browser remembers about each question and prepare completed
- * turns for use as conversation history.
+ * turns for use as conversation history. These are browser records, not database access.
  *
  * Technical role: Define ChatTurn, retain the existing interpretive-text/history rules, and
  * generate client IDs. These helpers do not call the backend or mutate turns.
@@ -14,9 +14,9 @@ import type {
   ProgressiveAnswerStage,
   ProgressiveCheckedClaim,
   SourceReference
-} from "../api/client";
-import { hasInterpretiveFrame } from "../modes/answerFacets";
-import type { ResponseDelivery } from "./delivery";
+} from "../../api/client";
+import { hasInterpretiveFrame } from "../../modes/answerFacets";
+import type { ResponseDelivery } from "./answerDelivery";
 
 type ChatTurnStatus = "pending" | "complete" | "error";
 
