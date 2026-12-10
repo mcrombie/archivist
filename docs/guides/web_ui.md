@@ -121,7 +121,7 @@ uv sync --project backend --frozen
   call, loads no corpus, returns no sources, and remains distinct from both fictional social chat
   and manuscript RAG.
 - Answers “What is Cradle of the Empire about?” and close variants (“What is this book about?”)
-  with `prepared-answer-v1`, a fixed overview written once from the Introduction and cited to
+  with `prepared-answer-v2`, a fixed overview written once from the Introduction and cited to
   those passages. It is used only in the default Professional perspective without overrides, makes
   no provider call, skips spend preflight, and still passes the public quotation and locator checks.
   Other perspectives answer the same question live. The answer footer labels it **Prepared answer**.

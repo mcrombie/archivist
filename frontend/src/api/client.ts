@@ -102,7 +102,7 @@ export type AnswerStrategy = "rag" | "full_context";
 export function answerPolicyLabel(version: string | null | undefined) {
   if (version === "manuscript-structure-v2") return "Verified book structure";
   if (version === "retrieval-authored-outline-v1") return "Retrieval with verified book structure";
-  if (version === "prepared-answer-v1") return "Prepared answer";
+  if (version === "prepared-answer-v1" || version === "prepared-answer-v2") return "Prepared answer";
   if (version === "retrieval-authored-v5") return "Retrieval-authored v5";
   if (version === "retrieval-authored-v4") return "Retrieval-authored v4";
   if (version === "retrieval-authored-v3") return "Retrieval-authored v3";
@@ -447,6 +447,10 @@ type QuestionOptions = {
 const PUBLIC_HISTORY_TURN_LIMIT = 1;
 const PUBLIC_HISTORY_QUESTION_CHARACTERS = 1_500;
 const PUBLIC_HISTORY_ANSWER_CHARACTERS = 1_000;
+
+export function questionCharacterLimit(publicDemo: boolean): number {
+  return publicDemo ? 1_500 : 4_000;
+}
 
 function requestHistory(
   history: ConversationHistoryTurn[],

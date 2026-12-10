@@ -2205,3 +2205,43 @@ structural-reference click cases), TypeScript, and the production build passed. 
 metadata-only audit again matched 34 contents entries and 20 chapters; this does not replace an
 index preflight or production check. Windows sandbox temp-directory/esbuild restrictions required
 the offline test commands to run with expanded local permissions. No live provider calls occurred.
+
+
+## 2026-12-10 - Reliability review fixes and offline CI
+
+Seven reproduced defects are fixed in the working implementation:
+
+1. Prepared overviews accepted reused source IDs with different text. `prepared-answer-v2`
+   binds its application-owned copy to the approved manifest fingerprint and exact source-text
+   hashes, rejects missing/duplicate IDs, and returns a safe public 503 on mismatch. It never
+   falls through to a paid answer. Edition changes require explicit reapproval of the record.
+2. Public input allowed 4,000 characters although its request model accepts 1,500. Both
+   composers now use the profile's limit; the submission guard retains an overlong draft.
+3. `retrieval_unavailable` became a completed development turn. It is now an error, offers
+   retry, and cannot enter subsequent conversation history in either delivery mode.
+4. Retry recomputed context from the current transcript. Each turn now stores its original
+   request history, so repairing an earlier failure cannot alter a retry's context or identity.
+5. Development embedding and book-index generation used non-enforcing usage scopes. Both now
+   enforce the local hard budget before starting and at tracked calls, returning structured 402.
+6. Flattened ZIP members and repeated uploads could overwrite sources or reuse passage IDs.
+   Conflicting sanitized/case-insensitive filename stems are rejected before extraction; final
+   passage IDs are also checked. A related collision in extracted book indexes is fixed by using
+   their distinct logical document names. Existing imported records are not automatically rewritten.
+7. Custom re-indexing deleted the working collection before embedding succeeded. It now builds
+   a unique replacement, checks all passage IDs, and atomically publishes `search_collection` in
+   the manifest. Ordinary/semantic retrieval and counts use that pointer with legacy-name fallback.
+   Failure leaves the old index and manifest intact; cleanup targets only the unpublished build.
+
+Boundaries: successful older custom collections are retained for existing readers and manual
+rollback, so repeated rebuilds use disk space. Automatic cleanup is deferred. Failed imports
+may retain files in an unpublished project folder. Built-in corpus promotion is unchanged.
+No real archive was re-embedded and no provider call was made. Sealed evidence is unchanged.
+
+Verification: 2,075 backend tests passed and one skipped locally; an isolated checkout without
+private corpus, .env, or built UI passed 2,071 with five skips. This exposed and removed a private
+file dependency in the hybrid-retrieval test by supplying synthetic files and checking exact hashes.
+Ruff passed. Frontend delivery, modes, onboarding (8), settings (12), conversation (23), TypeScript,
+and production build passed. Seven pre-existing backend dependency deprecation warnings remain.
+Windows sandbox process/temp-file restrictions required expanded local permissions for the tests.
+Offline CI is configured for pushes/PRs; YAML and the command ordering were checked locally.
+The hosted Linux workflow itself has not run, and these checks do not establish production behavior.

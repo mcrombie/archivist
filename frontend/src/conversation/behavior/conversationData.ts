@@ -10,6 +10,7 @@ import type {
   AnswerFacets,
   AnswerStrategy,
   ArchivistModeId,
+  ConversationHistoryTurn,
   DisplayGroup,
   ProgressiveAnswerStage,
   ProgressiveCheckedClaim,
@@ -31,6 +32,8 @@ export type ChatTurn = {
   answerStrategy?: AnswerStrategy;
   answerStrategyVersion?: string;
   requestedDelivery: ResponseDelivery;
+  // Capture the request context once. Retrying another turn must not change it.
+  requestHistory: ConversationHistoryTurn[];
   responseDelivery: ResponseDelivery;
   status: ChatTurnStatus;
   answer: string;

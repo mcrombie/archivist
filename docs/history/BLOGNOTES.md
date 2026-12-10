@@ -5852,3 +5852,63 @@ structural-reference click cases), TypeScript, and the production build passed. 
 metadata-only audit again matched 34 contents entries and 20 chapters; this does not replace an
 index preflight or production check. Windows sandbox temp-directory/esbuild restrictions required
 the offline test commands to run with expanded local permissions. No live provider calls occurred.
+
+
+## 2026-12-10 - Reliability after the structure exercise
+
+The next step after the manuscript-structure work was a broad code review followed by a bounded
+repair pass. The seven reproduced issues involved prepared-answer identity, public input limits,
+retrieval-error presentation, retry history, development spending gates, upload collisions, and
+failed custom index replacement. The implementation and regressions are recorded in DEFECTS.md;
+current guides describe the resulting contracts. No commit, push, deployment, or paid call was
+part of this repair pass.
+
+The most useful backend lesson is the difference between preparing a result and publishing it.
+Previously, a custom rebuild removed the active collection first, so even the first failed provider
+call could leave an empty archive behind a stale ready flag. Now a new collection is built and
+checked independently. A single atomic manifest replacement selects it only after success. Readers
+that already selected the old collection can finish; the old collection is retained for rollback.
+This deliberately trades additional disk space for safe replacement. Concurrent successful builds
+are last-publication-wins; automatic collection cleanup needs a separate reader/retention policy.
+The built-in corpus and its controlled edition-promotion workflow retain their separate path.
+
+Two other boundaries became explicit. A source ID is a name, not proof of unchanged evidence:
+prepared-answer-v2 checks the approved manifest and cited text without invoking a provider.
+Likewise, a retry is the same saved request, so it must keep the original history even when the
+surrounding transcript later changes. ZIP validation also exposed an extracted book index sharing
+its manuscript's passage IDs; logical document names now distinguish those new records.
+
+An isolated clean checkout caught a test that silently depended on private output/chunks.json.
+It now creates invented data and verifies exact hashes. The GitHub Actions workflow installs
+locked dependencies and runs the offline checks on pushes and pull requests with read-only
+repository permissions and no provider key. Backend tests precede the frontend build. Action
+configuration was checked against the official [checkout](https://github.com/actions/checkout),
+[setup-node](https://github.com/actions/setup-node), and [setup-uv](https://github.com/astral-sh/setup-uv)
+documentation. The first hosted run remains pending publication; local Windows checks are not
+proof of the Linux runner or live deployment.
+
+Before adding a corpus cache, 30 warm local runs measured load_answer_materials with the existing
+1,486,964-byte, 910-chunk file and in-memory collection metadata. Median total was 42.207 ms,
+range 39.325-52.729 ms; median integrity-plus-outline checking was 28.631 ms. The run included
+JSON loading, file hashing, identity checks, and outline verification. It excluded real Chroma I/O,
+retrieval, network, model calls, and cold-start costs. No corpus text was printed. These limited
+numbers do not justify cache-invalidation complexity yet; measure the intended runtime before
+optimizing further. This is an engineering diagnostic, not a sealed performance cohort.
+
+Final offline checks: Ruff passed; 2,075 backend tests passed with one skip locally, and 2,071
+passed with five skips in the clean checkout. Frontend delivery/modes, onboarding (8), settings
+(12), conversation (23), TypeScript, and production build all passed. Existing dependency warnings
+remain. Windows sandbox restrictions on temporary files and child processes required expanded
+local permissions. Historical reports, canonical corpus records, and sealed evaluations were
+preserved. The repair remains ready for review as an uncommitted change.
+
+
+### Release preflight before publication
+
+On December 10, public GET checks returned live and ready. The version endpoint identified
+commit a6b48e332375b83af6da034c3dbb7334d41a3ee4 and corpus manifest
+b7ff94315a3f1f28c831e2c3ca62c385567d2b1447c19ff45139d175c3ff3c17, which matches
+the prepared-overview approval. The live service was therefore behind main's manuscript-structure
+commit 786ebe9, despite GitHub already containing that code. This is a source-publication versus
+deployment distinction, not evidence of a corpus mismatch. A review branch and hosted CI precede
+integration; a later version check must establish any deployed update. No paid question was sent.

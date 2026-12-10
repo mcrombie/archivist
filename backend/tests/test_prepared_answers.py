@@ -9,6 +9,8 @@ Technical role:
 """
 
 import re
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -16,7 +18,9 @@ import pytest
 from archivist.services import web_project
 from archivist.modes.archivist_modes import ArchivistMode, settings_for_archivist_mode
 from archivist.modes.perspectives import AnswerVoice
-from archivist.answering.prepared_answers import BOOK_OVERVIEW, PREPARED_ANSWERS, prepared_answer_for
+from archivist.answering.prepared_answers import (
+    BOOK_OVERVIEW, PREPARED_ANSWERS, prepared_answer_for, verified_prepared_sources,
+)
 from archivist.answering.product_help import is_product_help_question
 from archivist.api.public_sources import answer_has_extended_verbatim_overlap
 
@@ -96,6 +100,9 @@ def test_prepared_answers_cite_every_source_and_only_real_corpus_passages():
     manifest = MANIFEST.read_text(encoding="utf-8")
     assert len({prepared.answer_id for prepared in PREPARED_ANSWERS}) == len(PREPARED_ANSWERS)
     for prepared in PREPARED_ANSWERS:
+        assert prepared.corpus_manifest_sha256 == hashlib.sha256(MANIFEST.read_bytes()).hexdigest()
+        records = {chunk["chunk_id"]: chunk for chunk in json.loads(manifest)["chunks"]}
+        assert tuple(records[chunk_id]["text_sha256"] for chunk_id in prepared.source_chunk_ids) == prepared.source_text_sha256
         # Answer prose renders as plain text, so markdown emphasis would show literally.
         assert "*" not in prepared.answer and "_" not in prepared.answer
         cited = {int(number) for number in re.findall(r"Source (\d+)", prepared.answer)}
@@ -114,4 +121,5 @@ def test_prepared_answers_paraphrase_rather_than_reproduce_their_sources():
     }
     for prepared in PREPARED_ANSWERS:
         sources = [chunks_by_id[chunk_id] for chunk_id in prepared.source_chunk_ids]
+        assert verified_prepared_sources(prepared, list(chunks_by_id.values()), MANIFEST.read_bytes()) == sources
         assert not answer_has_extended_verbatim_overlap(prepared.answer, sources)

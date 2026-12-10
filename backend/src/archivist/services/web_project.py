@@ -70,7 +70,7 @@ from archivist.data_access.costs import (
 )
 from archivist.data_access import archive_files
 from archivist.data_access.archive_files import read_json, write_json as write_json
-from archivist.data_access.archive_names import collection_name, slugify as slugify
+from archivist.data_access.archive_names import collection_name as collection_name, slugify as slugify
 from archivist.services import (
     answer_materials,
     archive_details,
@@ -113,7 +113,9 @@ from archivist.answering.prepared_answers import (
     PREPARED_ANSWER_POLICY_VERSION,
     PREPARED_ANSWER_STATUS,
     prepared_answer_for,
+    verified_prepared_sources,
 )
+from archivist.data_access.corpus import runtime_manifest_path
 from archivist.modes.prompts import (
     build_answer_prompt,
     build_interpretive_answer_prompt,
@@ -332,9 +334,13 @@ def chroma_client() -> chromadb.PersistentClient:
     return chromadb.PersistentClient(path=str(CHROMA_DIR))
 
 
+def active_collection_name(project_id: str) -> str:
+    return archive_details.active_collection_name(project_id, manifest_path=manifest_path)
+
+
 def chroma_collection_count(project_id: str) -> int:
     try:
-        collection = chroma_client().get_collection(name=collection_name(project_id))
+        collection = chroma_client().get_collection(name=active_collection_name(project_id))
         return int(collection.count())
     except Exception:
         return 0
@@ -387,6 +393,7 @@ def retrieve_project(project_id: str, query: str, n_results: int = 5) -> dict[st
         load_project_chunks=load_project_chunks,
         openai_client=openai_client,
         retrieve_from_collection=retrieve_from_collection,
+        active_collection_name=active_collection_name,
     )
 
 
@@ -402,6 +409,7 @@ def retrieve_project_semantic(
         chroma_client=chroma_client,
         openai_client=openai_client,
         retrieve_semantic_from_collection=retrieve_semantic_from_collection,
+        active_collection_name=active_collection_name,
     )
 
 
@@ -657,23 +665,15 @@ def answer_project_question_result(
     )
     if prepared is not None:
         # A stable question about the book itself has an answer written once from
-        # the passages it cites. Serving it needs only those chunks: no retrieval,
-        # embedding, or authoring call.
+        # the passages it cites. Check the approved manifest and exact cited text;
+        # this needs no retrieval, embedding, or authoring call.
         emit_progress(progress_callback, AnswerProgressStage.GENERATING_ANSWER)
-        chunks_by_id = {
-            str(chunk.get("chunk_id") or ""): chunk
-            for chunk in load_project_chunks(project_id)
-        }
-        missing = [
-            chunk_id for chunk_id in prepared.source_chunk_ids if chunk_id not in chunks_by_id
-        ]
-        if missing:
-            raise FileNotFoundError(
-                f"prepared answer {prepared.answer_id} cites missing chunks: {', '.join(missing)}"
-            )
+        sources = verified_prepared_sources(
+            prepared, load_project_chunks(project_id), runtime_manifest_path(DATA_ROOT).read_bytes()
+        )
         result = AnswerModeResult(
             answer=prepared.answer,
-            final_chunks=[dict(chunks_by_id[chunk_id]) for chunk_id in prepared.source_chunk_ids],
+            final_chunks=sources,
             status=PREPARED_ANSWER_STATUS,
             plan=None,
             evidence_decision="direct_answer",

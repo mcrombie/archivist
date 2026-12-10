@@ -14,6 +14,7 @@ import {
   PROVIDER_CREDITS_EXHAUSTED,
   ProgressiveStreamError,
   requestAnswer,
+  questionCharacterLimit,
   streamAnswer,
   isProgressiveFallbackEligible,
   isProviderCreditsExhausted
@@ -200,6 +201,7 @@ export function useConversation({
       const creditsExhausted = result.answer_status === PROVIDER_CREDITS_EXHAUSTED;
       const pipelineFailed = validationFailed
         || creditsExhausted
+        || result.answer_status === "retrieval_unavailable"
         || result.answer_status === "corpus_integrity_failed";
       setTurns((current) => current.map((turn) => turn.id === turnId ? {
         ...turn,
@@ -269,6 +271,12 @@ export function useConversation({
     // Question trail branch: blank input or a pending answer stops here; no HTTP request is sent.
     if (!trimmedQuestion || pending) return;
 
+    const characterLimit = questionCharacterLimit(publicDemo);
+    if (trimmedQuestion.length > characterLimit) {
+      setNotice({ type: "error", text: `Please shorten your question to ${characterLimit.toLocaleString()} characters or fewer.` });
+      return;
+    }
+
     const history = turns
       .filter((turn) => turn.status === "complete")
       .slice(-6)
@@ -286,6 +294,7 @@ export function useConversation({
       facets: { ...facets },
       requestedStrategy: answerStrategy,
       requestedDelivery: responseDelivery,
+      requestHistory: history,
       responseDelivery,
       status: "pending",
       answer: "",
@@ -321,15 +330,7 @@ export function useConversation({
     const turnIndex = turns.findIndex((turn) => turn.id === turnId);
     const turn = turns[turnIndex];
     if (!turn) return;
-    const history = turns
-      .slice(0, turnIndex)
-      .filter((candidate) => candidate.status === "complete")
-      .slice(-6)
-      .map((candidate) => ({
-        question: questionForConversationHistory(candidate).slice(0, 4_000),
-        answer: answerForConversationHistory(candidate).slice(0, 12_000),
-        archivist_mode: candidate.archivistMode
-      }));
+    const history = turn.requestHistory;
 
     setTurns((current) => current.map((candidate) => candidate.id === turnId ? {
       ...candidate,

@@ -669,10 +669,19 @@ def test_semantic_only_collection_path_requests_exact_k_and_never_fuses(monkeypa
     assert "hybrid" not in results
 
 
-def test_web_project_retrieval_delegates_to_the_shared_core(monkeypatch):
+def test_web_project_retrieval_delegates_to_the_shared_core(monkeypatch, tmp_path):
+    import hashlib
     from archivist.services import web_project
 
     chunks = [chunk("01_One_001", "one.md", "synthetic")]
+    output = tmp_path / "output"
+    output.mkdir()
+    chunks_file = output / "chunks.json"
+    chunks_file.write_text(json.dumps(chunks), encoding="utf-8")
+    manifest_file = output / "corpus_manifest.json"
+    manifest_file.write_text('{"synthetic": true}', encoding="utf-8")
+    monkeypatch.setattr(web_project, "DATA_ROOT", tmp_path)
+    monkeypatch.setattr(web_project, "LEGACY_CHUNKS_FILE", chunks_file)
     collection_handle = object()
     embedding_client = object()
     captured: dict[str, object] = {}
@@ -713,8 +722,8 @@ def test_web_project_retrieval_delegates_to_the_shared_core(monkeypatch):
     corpus = captured["corpus"]
     assert corpus["project_id"] == "current"
     assert corpus["collection_name"] == web_project.collection_name("current")
-    assert len(corpus["chunks_sha256"]) == 64
-    assert len(corpus["corpus_manifest_sha256"]) == 64
+    assert corpus["chunks_sha256"] == hashlib.sha256(chunks_file.read_bytes()).hexdigest()
+    assert corpus["corpus_manifest_sha256"] == hashlib.sha256(manifest_file.read_bytes()).hexdigest()
 
 
 def test_cli_and_web_answer_wrappers_produce_the_same_synthetic_context(monkeypatch):

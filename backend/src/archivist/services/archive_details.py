@@ -6,8 +6,8 @@ Plain language:
     description from its existing files and search-index count.
 
 Technical role:
-    Keep manifest selection, timestamp updates, summary fields, and listing rules
-    together. Receive configured paths and service callbacks explicitly; use the
+    Keep manifest selection, atomic publication, active custom-index lookup, summary
+    fields, and listing rules together. Receive paths and service callbacks explicitly; use the
     shared JSON and filtering helpers. No startup settings or clients are created
     here, and supplied database callbacks run only when an operation needs them.
 """
@@ -19,7 +19,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from archivist.data_access.archive_files import read_json, write_json
+from archivist.data_access.archive_files import read_json, write_json_atomic
+from archivist.data_access.archive_names import collection_name
 from archivist.retrieval.filters import should_skip_document
 
 
@@ -44,8 +45,16 @@ def save_manifest(
     utc_now: Callable[[], str],
 ) -> dict[str, Any]:
     manifest["updated_at"] = utc_now()
-    write_json(manifest_path(manifest["id"]), manifest)
+    write_json_atomic(manifest_path(manifest["id"]), manifest)
     return manifest
+
+
+def active_collection_name(project_id: str, *, manifest_path: Callable[[str], Path]) -> str:
+    """Use a successfully published custom index, or the original name for older archives."""
+    if project_id == "current":
+        return collection_name(project_id)
+    manifest = read_json(manifest_path(project_id), {})
+    return manifest.get("search_collection") or collection_name(project_id)
 
 
 def current_project_manifest(

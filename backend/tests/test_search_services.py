@@ -129,9 +129,15 @@ def install_indexing(monkeypatch, count, *, delete_fails=False, fail_stage=None)
     )
     manifest = {"id": "synthetic", "settings": {"unchanged": True}}
     saved_result, client = object(), object()
+    saved = []
     failure = RuntimeError("Synthetic indexing failure")
 
     class Collection:
+        def get(self, *, include):
+            assert include == []
+            ids = [chunk_id for batch in writes for chunk_id in batch["ids"]]
+            return {"ids": ids[:-1] if fail_stage == "incomplete" else ids}
+
         def upsert(self, **fields):
             events.append("upsert")
             if fail_stage == "upsert":
@@ -145,6 +151,10 @@ def install_indexing(monkeypatch, count, *, delete_fails=False, fail_stage=None)
                 raise RuntimeError("Synthetic missing collection")
 
         def get_or_create_collection(self, *, name):
+            events.append(("collection", name))
+            return Collection()
+
+        def create_collection(self, *, name):
             events.append(("collection", name))
             return Collection()
 
@@ -174,9 +184,10 @@ def install_indexing(monkeypatch, count, *, delete_fails=False, fail_stage=None)
 
     def save(value):
         events.append("save")
-        assert value is manifest
+        assert value is not manifest
         if fail_stage == "save":
             raise failure
+        saved.append(value)
         return saved_result
 
     for name, callback in {
@@ -195,6 +206,7 @@ def install_indexing(monkeypatch, count, *, delete_fails=False, fail_stage=None)
         chunks=chunks,
         manifest=manifest,
         result=saved_result,
+        saved=saved,
         failure=failure,
     )
 
@@ -216,11 +228,11 @@ def test_indexing_preserves_filtering_batches_collection_rules_and_manifest(
     assert web_project.embed_project(project_id) is state.result
     assert state.events[:4] == ["manifest", "chunks", "provider", "store"]
     collection_name = web_project.collection_name(project_id)
-    assert (
-        ("delete", collection_name) in state.events
-        if project_id != "current"
-        else not any(isinstance(event, tuple) and event[0] == "delete" for event in state.events)
-    )
+    assert not any(isinstance(event, tuple) and event[0] == "delete" for event in state.events)
+    published = state.saved[0]
+    if project_id != "current":
+        assert published["search_collection"].startswith(collection_name + "_build_")
+        collection_name = published["search_collection"]
     assert ("collection", collection_name) in state.events
     assert [len(batch) for batch in state.batches] == ([count] if count <= 50 else [50, 1])
     assert [chunk_id for batch in state.writes for chunk_id in batch["ids"]] == [
@@ -231,7 +243,8 @@ def test_indexing_preserves_filtering_batches_collection_rules_and_manifest(
     ]
     assert [chunk for batch in state.writes for chunk in batch["metadatas"]] == state.chunks[:-1]
     assert state.chunks == before
-    assert state.manifest == {
+    assert state.manifest == {"id": "synthetic", "settings": {"unchanged": True}}
+    assert {key: value for key, value in published.items() if key != "search_collection"} == {
         "id": "synthetic",
         "settings": {"unchanged": True},
         "embedded": True,
@@ -256,19 +269,28 @@ def test_empty_archive_fails_before_constructing_clients(monkeypatch, only_exclu
     [
         ("second_batch", 1, False),
         ("upsert", 0, False),
-        ("save", 2, True),
+        ("save", 2, False),
+        ("incomplete", 2, False),
     ],
 )
-def test_indexing_failure_preserves_partial_write_and_manifest_behavior(
+def test_indexing_failure_never_publishes_partial_writes(
     monkeypatch, fail_stage, written_batches, marked_embedded
 ):
     state = install_indexing(monkeypatch, 51, fail_stage=fail_stage)
     with pytest.raises(RuntimeError) as caught:
         web_project.embed_project("County Records")
-    assert caught.value is state.failure
+    if fail_stage == "incomplete":
+        assert "incomplete" in str(caught.value)
+    else:
+        assert caught.value is state.failure
     assert len(state.writes) == written_batches
     assert (state.manifest.get("embedded") is True) == marked_embedded
     assert ("save" in state.events) == (fail_stage == "save")
+    assert state.saved == []
+    deleted = [event[1] for event in state.events if isinstance(event, tuple) and event[0] == "delete"]
+    assert len(deleted) == 1
+    assert deleted[0].startswith("archivist_county_records_build_")
+    assert state.manifest == {"id": "synthetic", "settings": {"unchanged": True}}
 
 
 @pytest.mark.parametrize("project_id", ["current", "County Records"])

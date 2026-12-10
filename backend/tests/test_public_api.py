@@ -1080,8 +1080,21 @@ def test_public_exhausted_credits_return_a_specific_error(monkeypatch):
     assert "credits have run out" in stream_error["message"]
 
 
-def test_public_prepared_answer_releases_cited_sources_without_spend(monkeypatch):
+@pytest.mark.parametrize("change", [None, "text", "edition", "missing", "duplicate"])
+def test_public_prepared_answer_verifies_sources_without_spend(monkeypatch, tmp_path, change):
+    from dataclasses import replace
+    import hashlib
     from archivist.answering.prepared_answers import BOOK_OVERVIEW
+
+    approved = replace(
+        BOOK_OVERVIEW,
+        corpus_manifest_sha256=hashlib.sha256(b"synthetic edition").hexdigest(),
+        source_text_sha256=(hashlib.sha256(b"A short synthetic introduction passage.").hexdigest(),) * 2,
+    )
+    manifest = tmp_path / "manifest.json"
+    manifest.write_bytes(b"different edition" if change == "edition" else b"synthetic edition")
+    monkeypatch.setattr(web_project, "runtime_manifest_path", lambda _root: manifest)
+    monkeypatch.setattr(web_project, "prepared_answer_for", lambda *_args, **_kwargs: approved)
 
     def unexpected(*_args, **_kwargs):
         pytest.fail("a prepared answer must not retrieve, call a provider, or reserve spend")
@@ -1090,10 +1103,7 @@ def test_public_prepared_answer_releases_cited_sources_without_spend(monkeypatch
     monkeypatch.setattr(web_project, "openai_client", unexpected)
     monkeypatch.setattr(public_routes, "UsageLedger", unexpected)
     monkeypatch.setattr(public_routes, "enforce_projected_usage_budget", unexpected)
-    monkeypatch.setattr(
-        web_project,
-        "load_project_chunks",
-        lambda _project_id: [
+    chunks = [
             {
                 "document": "05_Introduction.md",
                 "chapter_title": "Introduction",
@@ -1103,8 +1113,14 @@ def test_public_prepared_answer_releases_cited_sources_without_spend(monkeypatch
                 "text": "A short synthetic introduction passage.",
             }
             for chunk_id in BOOK_OVERVIEW.source_chunk_ids
-        ],
-    )
+        ]
+    if change == "text":
+        chunks[0]["text"] = "A different invented source with the same ID."
+    elif change == "missing":
+        chunks.pop()
+    elif change == "duplicate":
+        chunks.append(dict(chunks[0]))
+    monkeypatch.setattr(web_project, "load_project_chunks", lambda _project_id: chunks)
     released = []
 
     def fake_public_source_payload(answer, chunks, **_kwargs):
@@ -1123,6 +1139,23 @@ def test_public_prepared_answer_releases_cited_sources_without_spend(monkeypatch
         public_settings(),
     )
 
+    if change is not None:
+        with pytest.raises(HTTPException) as caught:
+            web_api._run_public_question(
+                web_api.PublicQuestionRequest(
+                    question="What is Cradle of the Empire about?",
+                    archivist_mode="professional",
+                    historiographical_lens="evidence_first",
+                    voice="plainspoken",
+                    worldview="secular_humanist",
+                ),
+                public_settings(),
+            )
+        assert caught.value.status_code == 503
+        assert caught.value.detail["code"] == "public_answer_unavailable"
+        assert released == []
+        return
+
     response = web_api._run_public_question(
         web_api.PublicQuestionRequest(
             question="What is Cradle of the Empire about?",
@@ -1136,7 +1169,7 @@ def test_public_prepared_answer_releases_cited_sources_without_spend(monkeypatch
 
     assert response["answer_status"] == "prepared_answer"
     assert response["answer"] == BOOK_OVERVIEW.answer
-    assert response["answer_strategy_version"] == "prepared-answer-v1"
+    assert response["answer_strategy_version"] == "prepared-answer-v2"
     assert response["sources"] == [{"source_number": 1}]
     assert response["turn_cost_usd"] == 0.0
     assert released == [list(BOOK_OVERVIEW.source_chunk_ids)]

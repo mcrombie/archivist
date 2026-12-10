@@ -21,7 +21,6 @@ from typing import Any
 
 from openai import OpenAI
 
-from archivist.data_access.archive_names import collection_name
 from archivist.data_access.corpus import runtime_manifest_path
 
 
@@ -37,12 +36,14 @@ def retrieve_project(
     load_project_chunks: Callable[[str], list[dict[str, Any]]],
     openai_client: Callable[[], OpenAI],
     retrieve_from_collection: Callable[..., dict[str, Any]],
+    active_collection_name: Callable[[str], str],
 ) -> dict[str, Any]:
-    collection = chroma_client().get_collection(name=collection_name(project_id))
+    name = active_collection_name(project_id)
+    collection = chroma_client().get_collection(name=name)
     chunks_file = current_chunks_file if project_id == "current" else chunks_path(project_id)
     corpus_trace: dict[str, object] = {
         "project_id": project_id,
-        "collection_name": collection_name(project_id),
+        "collection_name": name,
     }
     if chunks_file.is_file():
         corpus_trace["chunks_sha256"] = hashlib.sha256(chunks_file.read_bytes()).hexdigest()
@@ -69,8 +70,9 @@ def retrieve_project_semantic(
     chroma_client: Callable[[], Any],
     openai_client: Callable[[], OpenAI],
     retrieve_semantic_from_collection: Callable[..., dict[str, Any]],
+    active_collection_name: Callable[[str], str],
 ) -> dict[str, Any]:
-    collection = chroma_client().get_collection(name=collection_name(project_id))
+    collection = chroma_client().get_collection(name=active_collection_name(project_id))
     return retrieve_semantic_from_collection(
         query,
         collection,
