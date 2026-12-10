@@ -9,6 +9,7 @@
  */
 
 import type { AppConfig, Project } from "../api/client";
+import { questionCharacterLimit } from "../api/client";
 import { DEFAULT_THEME } from "../appearance/themes";
 import type { ThemeId } from "../appearance/themes";
 import coverArt from "../assets/cradle-of-the-empire-cover.jpg";
@@ -295,6 +296,7 @@ export function ConversationScreen({
                 </p>
               </div>
               <ConversationComposer
+                maxQuestionLength={questionCharacterLimit(publicDemo)}
                 location="landing"
                 project={project}
                 question={question}
@@ -398,6 +400,7 @@ export function ConversationScreen({
 
           <div className="conversation-composer-dock">
             <ConversationComposer
+              maxQuestionLength={questionCharacterLimit(publicDemo)}
               location="thread"
               project={project}
               question={question}

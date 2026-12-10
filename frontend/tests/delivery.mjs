@@ -354,11 +354,8 @@ try {
     /question:\s*questionForConversationHistory\(turn\)\.slice\(0, 4_000\)/,
     "conversation history should carry the server-resolved standalone question forward"
   );
-  assert.match(
-    lifecycleSource,
-    /question:\s*questionForConversationHistory\(candidate\)\.slice\(0, 4_000\)/,
-    "retry history should carry the server-resolved standalone question forward"
-  );
+  // Retry history is verified through submitted request bodies in
+  // conversation-interactions.mjs, including repair of an earlier failed turn.
   assert.match(
     turnSource,
     /const fallbackNotice = authoredFallbackNotice\(turn\.answerStatus, turn\.archivistMode\)/,

@@ -85,7 +85,7 @@ provider call. It works in every mode, returns no sources, and does not invent a
 or biography. The explanation of what Archivist is and does is identical whichever perspective is
 selected.
 
-`prepared-answer-v1` serves a small set of stable questions about the book itself, currently the
+`prepared-answer-v2` serves a small set of stable questions about the book itself, currently the
 overview question “What is Cradle of the Empire about?”, from fixed text written once and cited to
 the Introduction passages it summarizes. Because that text is in the Professional voice, only
 Professional with its default facets uses it; every other perspective, and Professional with an

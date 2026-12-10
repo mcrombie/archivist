@@ -223,7 +223,10 @@ do you do?” should return `answer_status=product_help`, fixed source-free prod
 embedding or generation event. `product-help-v1` runs before corpus loading and spend enforcement,
 so this check does not authorize or consume a provider call. Asking “What is Cradle of the Empire
 about?” in Professional is also provider-free: it should return `answer_status=prepared_answer`,
-answer policy `prepared-answer-v1`, two Introduction sources, and no embedding or generation event.
+answer policy `prepared-answer-v2`, two Introduction sources, and no embedding or generation event.
+This release requires the approved manifest fingerprint and exact source text. A different edition,
+missing/duplicated source, or edited text returns `503 public_answer_unavailable` without a paid fallback.
+Approve a new prepared record explicitly when changing editions; do not regenerate its pins automatically.
 
 If the OpenAI account runs out of prepaid credits, answers that need the provider fail with
 `503 provider_credits_exhausted` and a message saying the developer needs to add credits. Adding

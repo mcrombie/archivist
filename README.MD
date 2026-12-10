@@ -85,7 +85,16 @@ Set-Location ..
 ```
 
 These are offline checks. Live deployment and provider behavior require their own verification.
+The [Offline checks workflow](.github/workflows/offline-checks.yml) runs them on pushes and pull
+requests using locked dependencies, without a provider key or private manuscript bundle.
+Dependency installation needs network access; the checks themselves use local or synthetic data.
 The [development journal](docs/history/BLOGNOTES.md) records dated check results.
+
+The reliability pass binds prepared overviews to their approved edition and source text,
+matches question limits to the API profile, keeps retrieval failures out of conversation history,
+and preserves the original history on retries. Development archive tools enforce the local
+budget, reject colliding source names, and publish custom replacement indexes only after a
+successful build. See [archive operations](docs/architecture/project_structure.md#two-meanings-of-index).
 
 ## Data, deployment, and evaluation
 

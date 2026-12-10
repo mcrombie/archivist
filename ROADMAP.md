@@ -1,7 +1,7 @@
 # Archivist — Roadmap
 
 **Purpose:** Track remaining work and its entry conditions. **Status:** Maintained for the local
-checkout, reviewed 2026-11-30. This is not a deployment report or permission to run an experiment.
+checkout, reviewed 2026-12-10. This is not a deployment report or permission to run an experiment.
 Completed implementation accounts and measurements are linked below rather than repeated here.
 
 ## Current focus: learning and maintainability
@@ -62,6 +62,18 @@ Learning sessions focus on design decisions, integration, and verification, with
 implementation delegated to the agent when requested.
 
 ## What the checkout currently implements
+
+The December 10 reliability pass implements the seven reproduced review fixes and adds offline CI.
+Prepared answers now verify their approved edition and text; conversation limits, errors, and retry
+history match their contracts. Development archive operations enforce budgets, reject colliding
+source names, and publish completed replacement indexes atomically. Previous successful custom
+collections are retained for in-flight readers and manual rollback; automatic cleanup is deferred.
+Review and publication of this change remain separate from implementation.
+
+Caching is deferred after a 30-run local measurement: material loading, hashing, integrity, and
+outline checks took 42.207 ms median (39.325–52.729 ms). This used warm files and an in-memory
+collection adapter, excluding actual Chroma I/O and provider work. Measure those costs on the
+intended runtime before adding a cache with an invalidation policy.
 
 | Area | Current local behavior | Read more |
 | --- | --- | --- |

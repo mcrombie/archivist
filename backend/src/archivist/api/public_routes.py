@@ -73,6 +73,7 @@ from archivist.api.public_telemetry import (
 from archivist.api.request_models import PublicQuestionRequest
 from archivist.config.exposure_profile import ExposureProfile, ExposureSettings
 from archivist.data_access.corpus import runtime_manifest_path
+from archivist.answering.prepared_answers import PreparedAnswerUnavailable
 from archivist.api.structure_sources import attach_structure_sources
 from archivist.data_access.costs import (
     PUBLIC_RAG_REQUEST_COST_CEILING_NANO_USD,
@@ -585,7 +586,7 @@ def _run_public_question(
                 "request_id": request_id,
             },
         ) from None
-    except (FileNotFoundError, PublicSourceError):
+    except (FileNotFoundError, PublicSourceError, PreparedAnswerUnavailable):
         logger.exception("Public answer release gate failed request_id=%s", request_id)
         raise HTTPException(
             status_code=503,

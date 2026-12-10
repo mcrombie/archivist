@@ -227,17 +227,17 @@ layout or native focus trapping. See [Reader onboarding](reader_onboarding.md).
 
 `useConversation` owns the draft question, turns, conversation ID, and the functions that submit
 or retry a turn. Its `pending` value is derived from the turn list. A request snapshots the selected
-perspective, facets, strategy, and delivery so later setting changes do not rewrite that request.
+perspective, facets, strategy, delivery, and request history so later changes do not rewrite it.
 
 The main functions form a small execution trace:
 
-1. `submitQuestion` trims the question, rejects empty input or a currently pending request,
+1. `submitQuestion` trims the question, rejects empty/overlong input or a currently pending request,
    prepares history, adds a pending turn, clears the draft, and calls `runTurn`.
 2. `runTurn` requests complete or progressive delivery and updates the same turn as activity,
    results, or errors arrive. Only unsupported progressive endpoints (404/405/501) permit the
    existing automatic complete-answer fallback; an interrupted stream does not trigger another request.
-3. `retryTurn` reuses the turn ID and recorded options, with history from completed turns before
-   that turn. It does not use later answers or the currently selected settings.
+3. `retryTurn` reuses the turn ID, recorded options, and saved `requestHistory`. Repairing an earlier
+   failed turn cannot change the original request's context. New questions use newly completed turns.
 4. `resetConversation` clears the draft and turns and creates a new conversation ID when no turn
    is pending. ConversationScreen also resets facet overrides, copy feedback, and costs, then restores
    page position and focus. The selected perspective, strategy, delivery, and theme remain.
@@ -251,9 +251,12 @@ History preparation retains up to six completed turns, prefers the resolved stan
 and removes interpretive framing where the existing history helper recognizes it. The API client
 applies the public profile's narrower one-turn and character limits afterward. These frontend
 choices do not replace the backend's validation or authorization.
+The composer limits questions to 1,500 characters publicly and 4,000 in development. The submit
+guard also checks programmatically supplied text and retains an overlong draft with a notice.
+`retrieval_unavailable` becomes an error with a retry action, not a completed answer or history entry.
 
-Run `npm run test:conversation` for 14 React/jsdom interaction checks. They passed before and after
-extraction and cover pending guards, history, retry snapshots, thread reset, budget confirmation,
+Run `npm run test:conversation` for the React/jsdom interaction checks. They cover
+input limits, pending guards, history, retry snapshots, thread reset, budget confirmation,
 rejected answers, credit errors, cost refreshes, progressive activity, fallback, and broken streams.
 Responses and NDJSON streams are synthetic; no backend or provider is contacted. These checks
 verify application logic, not deployed streaming or browser layout.

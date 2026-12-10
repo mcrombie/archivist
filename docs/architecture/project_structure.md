@@ -211,7 +211,10 @@ The modules underneath have narrower jobs. `data_access/archive_files.py` reads 
 JSON; `services/archive_details.py` knows that saving an archive description also updates its
 timestamp. A **manifest** is that descriptive record: names, sources, counts, settings, and status.
 The naming module performs no file or database access. Only the exact ID `current` selects the
-`manuscript` collection; `County Records` selects `archivist_county_records`. Here, `project_id`
+`manuscript` collection. `County Records` originally selects `archivist_county_records`; after a
+successful custom rebuild its manifest's `search_collection` selects the completed replacement.
+`active_collection_name` performs this lookup; `collection_name` remains the pure naming helper.
+Here, `project_id`
 means archive material, not the software repository.
 
 The service often passes a **callback**: a function another module may call when it needs it.
@@ -242,6 +245,22 @@ to them; recording a validation result does not validate historical claims.
 A **search index** stores numerical representations of passages so a question can find related
 material. `search_indexing.py` builds it; retrieval searches it. Preparing an archive's documents
 is an earlier operation, separate from embedding them.
+
+For custom archives, indexing writes a uniquely named replacement collection, checks all expected
+passage IDs, and then publishes its name in `manifest.json` using a same-directory temporary file
+and atomic replacement. Readers see the old or new complete manifest, never a half-written one.
+Provider, storage, or publication failure leaves the active index and readiness record intact;
+cleanup targets only the unpublished build. Older successful collections remain for existing readers
+and manual rollback. Concurrent successful builds each publish a complete index; the last manifest
+publication wins. There is no automatic old-collection cleanup yet, so repeated rebuilds use disk space.
+Built-in `current` indexing and its separately governed corpus promotion keep their existing path.
+
+Uploads reject case-insensitive, sanitized filename-stem collisions before ZIP extraction. Different
+folders do not make two `chapter.md` files distinct because passage IDs derive from document names.
+Rename conflicting sources before retrying. A separated book index has its own logical name and
+passage IDs. Failed imports may leave uploaded files in an unpublished project folder; they are never
+silently overwritten. Development embedding and book-index generation check the hard budget before
+starting and at tracked provider calls, returning HTTP 402 when exhausted.
 
 A **book index** is the alphabetical list of names/topics a reader finds at the back of a book.
 `book_index.py` groups the earlier term-suggestion, lookup, and entry-drafting tools. Those tools

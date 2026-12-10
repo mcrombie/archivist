@@ -1,0 +1,62 @@
+# Plain language: Check every proposed change before it reaches the application.
+# Technical role: Install locked dependencies, then run the offline backend/UI suites
+# and production frontend build. No deployment, manuscript bundle, or provider key is used.
+name: Offline checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENAI_API_KEY: ""
+      ARCHIVIST_EXPOSURE_PROFILE: development
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Historical-contract tests inspect frozen commits locally.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.7"
+          python-version: "3.13.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.15.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked Python dependencies
+        run: uv sync --project backend --frozen --group corpus
+      - name: Install locked frontend dependencies
+        run: npm ci
+        working-directory: frontend
+      - name: Lint Python
+        run: uv run --project backend --no-sync ruff check backend/src backend/tests backend/scripts
+      - name: Test backend
+        run: uv run --project backend --no-sync pytest backend/tests
+      - name: Test frontend
+        working-directory: frontend
+        run: |
+          npm run test:delivery
+          npm run test:modes
+          npm run test:onboarding
+          npm run test:settings
+          npm run test:conversation
+      # Keep this after the backend tests, which can serve frontend/dist/assets.
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend

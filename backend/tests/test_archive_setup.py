@@ -85,28 +85,55 @@ def test_unsupported_upload_fails_before_creating_source_directory(setup_paths):
     assert not web_project.PROJECTS_DIR.exists()
 
 
-def test_zip_keeps_supported_members_flattens_paths_and_preserves_overwrites(setup_paths):
+def test_zip_keeps_supported_members_and_flattens_paths(setup_paths):
     content = zip_bytes([
         ("folder/", ""),
         ("folder/first.md", "First synthetic document."),
         ("../../outside.txt", "Synthetic text stays in the archive."),
-        ("one/repeated.md", "Earlier synthetic version."),
-        ("two/repeated.md", "Later synthetic version."),
+        ("one/unique.md", "A synthetic document."),
         ("ignore.png", "Not a supported document."),
         ("nested.zip", "Nested ZIP files are skipped."),
     ])
     stored = web_project.copy_upload_to_source("County Records", "Packet?.ZIP", content)
     assert stored == [str(Path("Packet_") / name) for name in (
-        "first.md", "outside.txt", "repeated.md", "repeated.md",
+        "first.md", "outside.txt", "unique.md",
     )]
     root = web_project.source_dir("County Records")
     assert (root / "Packet_.ZIP").read_bytes() == content
-    assert (root / "Packet_" / "repeated.md").read_text() == "Later synthetic version."
+    assert (root / "Packet_" / "unique.md").read_text() == "A synthetic document."
     assert (root / "Packet_" / "outside.txt").read_text() == "Synthetic text stays in the archive."
     assert not (setup_paths / "outside.txt").exists()
     assert sorted(p.name for p in (root / "Packet_").iterdir()) == [
-        "first.md", "outside.txt", "repeated.md",
+        "first.md", "outside.txt", "unique.md",
     ]
+
+
+@pytest.mark.parametrize("names", [
+    ("one/chapter.md", "two/chapter.md"),
+    ("one/Chapter.md", "two/chapter.md"),
+    ("chapter?.md", "chapter!.md"),
+    ("chapter.md", "chapter.txt"),
+])
+def test_zip_rejects_colliding_names_before_extracting_any_document(setup_paths, names):
+    content = zip_bytes([(name, "Invented source") for name in names])
+    with pytest.raises(ValueError, match="Duplicate document name"):
+        web_project.copy_upload_to_source("County Records", "packet.zip", content)
+    assert list((web_project.source_dir("County Records") / "packet").iterdir()) == []
+
+
+@pytest.mark.parametrize("second_name", ["notes.md", "NOTES.MD", "notes.txt"])
+def test_second_upload_cannot_overwrite_or_reuse_a_document_identity(setup_paths, second_name):
+    web_project.copy_upload_to_source("County Records", "notes.md", b"First source")
+    with pytest.raises(ValueError, match="Duplicate"):
+        web_project.copy_upload_to_source("County Records", second_name, b"Second source")
+    assert (web_project.source_dir("County Records") / "notes.md").read_bytes() == b"First source"
+
+
+def test_documents_in_separate_zips_cannot_reuse_a_chunk_identity(setup_paths):
+    web_project.copy_upload_to_source("County Records", "one.zip", zip_bytes([("notes.md", "First")]))
+    with pytest.raises(ValueError, match="Duplicate document name"):
+        web_project.copy_upload_to_source("County Records", "two.zip", zip_bytes([("notes.md", "Second")]))
+    assert (web_project.source_dir("County Records") / "one" / "notes.md").read_text() == "First"
 
 
 def test_invalid_zip_preserves_the_uploaded_file_and_raises(setup_paths):
@@ -167,6 +194,7 @@ def test_build_prepares_sources_passages_and_manifest_with_existing_index_rules(
     for name, content in uploads:
         assert (web_project.source_dir(result["id"]) / name).read_bytes() == content
     chunks = web_project.load_project_chunks(result["id"])
+    assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks)
     assert [chunk["document"] for chunk in chunks] == (
         ["notes.md", "ordinary.txt"] if ignore_index else
         ["General Index.md", "notes.md", "notes Existing Index.md", "ordinary.txt"]

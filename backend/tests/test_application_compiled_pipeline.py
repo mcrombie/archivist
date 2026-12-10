@@ -813,6 +813,8 @@ def _prepared_source_chunks():
 
 
 def test_prepared_book_overview_is_cited_and_provider_free(monkeypatch):
+    from dataclasses import replace
+    import hashlib
     from archivist.answering.prepared_answers import (
         BOOK_OVERVIEW,
         PREPARED_ANSWER_POLICY_VERSION,
@@ -825,6 +827,11 @@ def test_prepared_book_overview_is_cited_and_provider_free(monkeypatch):
     monkeypatch.setattr(web_project, "chroma_client", unexpected)
     monkeypatch.setattr(web_project, "openai_client", unexpected)
     monkeypatch.setattr(retrieved_answer_workflow, "build_question_plan", unexpected)
+    approved = replace(BOOK_OVERVIEW, source_text_sha256=tuple(
+        hashlib.sha256(chunk["text"].encode("utf-8")).hexdigest()
+        for chunk in _prepared_source_chunks()
+    ))
+    monkeypatch.setattr(web_project, "prepared_answer_for", lambda *_args, **_kwargs: approved)
     monkeypatch.setattr(
         web_project,
         "load_project_chunks",

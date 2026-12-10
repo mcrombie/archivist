@@ -16,6 +16,7 @@ import { useRef } from "react";
 import type { FormEvent, RefObject } from "react";
 
 export function ConversationComposer({
+  maxQuestionLength = 4_000,
   location,
   project,
   question,
@@ -38,6 +39,7 @@ export function ConversationComposer({
   onOpenOnboarding,
   onSubmit
 }: {
+  maxQuestionLength?: number;
   location: "landing" | "thread";
   project: Project;
   question: string;
@@ -89,7 +91,7 @@ export function ConversationComposer({
           id={questionId}
           rows={location === "landing" ? 2 : 1}
           required
-          maxLength={4_000}
+          maxLength={maxQuestionLength}
           aria-describedby={groundingId}
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}

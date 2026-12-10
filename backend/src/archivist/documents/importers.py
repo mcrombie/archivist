@@ -76,7 +76,9 @@ def import_document(path: Path) -> ImportedDocument:
 def build_chunks_for_imported_document(document: ImportedDocument) -> list[dict[str, object]]:
     paragraphs = split_into_paragraphs(document.text)
     paragraph_chunks = chunk_paragraphs(paragraphs, chunk_size=4, overlap=1)
-    safe_stem = safe_chunk_stem(document.source_path.stem)
+    # A separated book index shares the physical source file with the manuscript,
+    # but has its own logical document name and must have distinct passage IDs.
+    safe_stem = safe_chunk_stem(Path(document.document_name).stem)
 
     records: list[dict[str, object]] = []
     current_chapter_title = document.chapter_title

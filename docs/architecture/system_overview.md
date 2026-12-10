@@ -233,7 +233,7 @@ maximum accepted history are also separate rules. Inspect each side when tracing
 | Current built-in RAG (`retrieval-authored-v5`, optionally `retrieval-authored-outline-v1`) | The service calls `run_retrieved_answer` directly. Generated manuscript answers receive a verified contents outline when available, alongside ordinary passages. Older records call the workflow `_run_application_compiled_answer`; historical adapters retain their contracts. |
 | Direct product help | Recognized early in the service and answered locally before corpus loading or spending. |
 | Chapter count (`manuscript-structure-v2`) | After step 10, count numbered chapters in the verified contents outline. Skip steps 11-27 and rejoin the result/release path at 28. No retrieval or provider call; see below. |
-| Prepared answers | An explicitly enabled service short path, not the ordinary retrieval sequence above. |
+| Prepared answers (`prepared-answer-v2`) | An enabled service short path that verifies the approved manifest hash and exact cited text before releasing fixed prose. Missing, duplicated, or changed sources fail without a paid fallback. |
 | Narrow character conversation | A branch inside the current workflow before manuscript retrieval; its persona reply is not manuscript evidence. |
 | Progressive delivery | An alternative transport through `streamAnswer` and `api/progressive_delivery.py`, rather than a new evidence source. |
 | Full context | A separately gated, default-disabled experiment with its own workflow. |

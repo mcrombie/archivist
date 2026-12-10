@@ -8,8 +8,8 @@ Plain language:
 Technical role:
     Coordinate the existing importers, chunk builders, file helpers, and index
     filters. Receive the projects directory, clock, and manifest-saving function
-    explicitly. Preserve upload/error behavior; embedding remains a separate
-    operation. This module does not configure or construct provider/database clients.
+    explicitly. Reject conflicting source names before extraction so uploads cannot
+    overwrite documents or produce duplicate passage IDs. Embedding stays separate.
 """
 
 from __future__ import annotations
@@ -69,28 +69,46 @@ def copy_upload_to_source(
 
     if suffix == ".zip":
         archive_path = root / safe_filename(filename)
-        archive_path.write_bytes(content)
+        _require_unused_path(archive_path)
+        with archive_path.open("xb") as stream:
+            stream.write(content)
         extract_root = root / archive_path.stem
         extract_root.mkdir(exist_ok=True)
         with zipfile.ZipFile(archive_path) as archive:
-            for member in archive.infolist():
-                if member.is_dir():
-                    continue
-                member_name = Path(member.filename)
-                if member_name.suffix.lower() not in SUPPORTED_DOCUMENT_SUFFIXES:
-                    continue
-                destination = (extract_root / safe_filename(member_name.name)).resolve()
-                if not str(destination).startswith(str(extract_root.resolve())):
-                    continue
-                with archive.open(member) as src, destination.open("wb") as dst:
+            members = [member for member in archive.infolist() if not member.is_dir()
+                       and Path(member.filename).suffix.lower() in SUPPORTED_DOCUMENT_SUFFIXES]
+            destinations = [extract_root / safe_filename(Path(member.filename).name)
+                            for member in members]
+            _require_distinct_documents(root, destinations)
+            for member, destination in zip(members, destinations, strict=True):
+                with archive.open(member) as src, destination.open("xb") as dst:
                     shutil.copyfileobj(src, dst)
                 stored_files.append(str(destination.relative_to(root)))
         return stored_files
 
     destination = root / safe_filename(filename)
-    destination.write_bytes(content)
+    _require_distinct_documents(root, [destination])
+    with destination.open("xb") as stream:
+        stream.write(content)
     stored_files.append(destination.name)
     return stored_files
+
+
+def _require_unused_path(path: Path) -> None:
+    # Check case-insensitively on every OS so an archive behaves the same after deployment.
+    if any(child.name.casefold() == path.name.casefold() for child in path.parent.iterdir()):
+        raise ValueError(f"Duplicate upload name: {path.name}. Rename the source and try again.")
+
+
+def _require_distinct_documents(root: Path, destinations: list[Path]) -> None:
+    # Chunk IDs use the filename stem, so notes.md and notes.txt collide too.
+    stems = {path.stem.casefold() for path in root.rglob("*")
+             if path.is_file() and path.suffix.lower() in SUPPORTED_DOCUMENT_SUFFIXES}
+    for path in destinations:
+        _require_unused_path(path)
+        if path.stem.casefold() in stems:
+            raise ValueError(f"Duplicate document name: {path.name}. Give each source a unique name.")
+        stems.add(path.stem.casefold())
 
 
 def safe_filename(filename: str) -> str:
@@ -160,6 +178,10 @@ def build_project(
             else:
                 chunks.extend(embedded_index_chunks)
 
+    for records in (chunks, existing_index_chunks):
+        ids = [chunk["chunk_id"] for chunk in records]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Documents produced duplicate passage identifiers. Rename conflicting sources.")
     write_json(chunks_path(project_id, projects_dir=projects_dir), chunks)
     write_json(existing_index_path(project_id, projects_dir=projects_dir), existing_index_chunks)
 

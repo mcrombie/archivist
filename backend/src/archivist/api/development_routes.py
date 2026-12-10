@@ -50,7 +50,7 @@ from archivist.api.request_models import (
     QuestionRequest,
 )
 from archivist.config.exposure_profile import ExposureProfile, ExposureSettings
-from archivist.data_access.costs import CostLimitExceeded, UsageLedger, usage_scope
+from archivist.data_access.costs import CostLimitExceeded, UsageLedger, enforce_usage_budget, usage_scope
 from archivist.documents.importers import chapter_title_from_text
 from archivist.services.web_project import (
     BASE_DIR,
@@ -184,8 +184,11 @@ async def create_project(
 
 def embed(project_id: str) -> dict[str, object]:
     try:
-        with usage_scope(project_id=project_id):
+        with usage_scope(project_id=project_id, enforce_budget=True):
+            enforce_usage_budget()
             return {"project": embed_project(project_id)}
+    except CostLimitExceeded as exc:
+        raise _archive_tool_budget_error(exc) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -404,9 +407,18 @@ async def progressive_question(
     )
 
 
+def _archive_tool_budget_error(exc: CostLimitExceeded) -> HTTPException:
+    return HTTPException(status_code=402, detail={
+        "code": "cost_limit_exceeded",
+        "message": "The local monthly OpenAI cost limit has been reached.",
+        "budget": exc.budget,
+    })
+
+
 def index_entry(project_id: str, request: IndexEntryRequest) -> dict[str, object]:
     try:
-        with usage_scope(project_id=project_id):
+        with usage_scope(project_id=project_id, enforce_budget=True):
+            enforce_usage_budget()
             output, chunks, existing_index_chunks = generate_index_entry(
                 project_id=project_id,
                 term=request.term,
@@ -418,6 +430,8 @@ def index_entry(project_id: str, request: IndexEntryRequest) -> dict[str, object
             **payload,
             "existing_index_sources": source_payload(existing_index_chunks)["sources"],
         }
+    except CostLimitExceeded as exc:
+        raise _archive_tool_budget_error(exc) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:

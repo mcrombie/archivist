@@ -325,6 +325,51 @@ test("ordinary progressive HTTP failures do not fall back to another answer requ
 });
 
 for (const publicDemo of [true, false]) {
+  test(`question limits preserve an overlong draft without sending it (${publicDemo ? "public" : "development"})`, async () => {
+    await mount({ publicDemo });
+    const limit = publicDemo ? 1500 : 4000;
+    assert.equal(element("textarea").maxLength, limit);
+    await submit("q".repeat(limit + 1));
+    assert.equal(requests.length, 0);
+    assert.equal(element("textarea").value.length, limit + 1);
+    assert.equal(notices.at(-1).type, "error");
+    await complete(await submit("q".repeat(limit)));
+    assert.equal(element("textarea").maxLength, limit, "thread composer keeps the same limit");
+  });
+}
+
+for (const progressive of [false, true]) {
+  test(`retrieval failures stay out of history and offer a retry (${progressive ? "progressive" : "complete"})`, async () => {
+    await mount({ progressive });
+    const failed = await submit("Synthetic search failure?");
+    const failure = { answer_status: "retrieval_unavailable", answer: "Evidence search failed. Please try again." };
+    if (progressive) {
+      const stream = await openStream(failed);
+      await stream.send({ type: "stage", stage: "accepted", message: "Accepted" });
+      await stream.send({ type: "stage", stage: "validating_answer", message: "Checked" });
+      await stream.send({ type: "complete", result: result(failed, failure) }); await stream.close();
+    } else await complete(failed, failure);
+    assert.ok(host.querySelector(".turn-error button"));
+    assert.equal(host.querySelector(".conversation-turn.is-complete"), null);
+    const next = await submit("Another question?");
+    assert.deepEqual(next.body.history, []);
+    await fail(next);
+  });
+}
+
+test("retry preserves history even after an earlier failed turn is repaired", async () => {
+  await mount();
+  const earlier = await submit("Earlier question?"); await fail(earlier);
+  const later = await submit("Later question?"); await fail(later);
+  assert.deepEqual(later.body.history, []);
+  await click(".turn-error button");
+  await complete(requests.at(-1), { answer: "Earlier answer after retry." });
+  await click(".turn-error button");
+  assert.deepEqual(requests.at(-1).body, later.body);
+  await complete(requests.at(-1));
+});
+
+for (const publicDemo of [true, false]) {
   for (const withPassage of [true, false]) {
     test(`contents citations open a separate reference (${publicDemo ? "public" : "development"}, ${withPassage ? "mixed" : "outline only"})`, async () => {
       await mount({ publicDemo });

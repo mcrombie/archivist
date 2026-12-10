@@ -534,7 +534,11 @@ embedding separate; this organization does not authorize expanding the deferred 
 `services/archive_search.py` owns the ordinary and semantic-only archive retrieval entry points.
 Keep their service entry-point signatures stable. `web_project.py` supplies configured paths,
 the embedding model, client factories, and callbacks without invoking them early. Preserve
-batch size, filtering, collection replacement, usage tracking, trace hashes, and failure order.
+batch size, filtering, usage tracking, and trace hashes. Custom index rebuilds use a new
+collection and atomically publish `search_collection` only after verifying all passage IDs;
+never delete the active collection at the start of a rebuild. Failed builds leave the previous
+manifest intact. Readers resolve the active pointer, falling back to the original name for
+older archives. Built-in corpus promotion retains its separate identity checks.
 Neither module imports the service back into itself. Retrieval primitives stay in the shared
 core; the built-in answer pipeline keeps its own preflight/coordination. Do not conflate the
 vector search index with book-index entry generation or expand either feature during a move.
