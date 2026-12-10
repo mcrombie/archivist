@@ -3,13 +3,15 @@
 Plain language:
     Find relevant passages, assemble the evidence, and return excerpts or ask a
     model to write an answer. If writing fails, return the prepared excerpts.
-    A narrow social-question branch replies without searching the manuscript.
+    When available, the verified contents also tells the writer how the book is
+    organized. A narrow social-question branch replies without searching the manuscript.
 
 Technical role:
     Coordinate retrieval-authored-v5 using the shared retrieval core, dossier,
     authoring, and reporting modules. Preserve provider deadlines, no-retry calls,
     fallbacks, source ordering, and progress callbacks. The service supplies the
-    resolved turn, loaded corpus, integrity result, and a client factory to call later.
+    resolved turn, loaded corpus, integrity result, optional verified outline, and a
+    client factory to call later. Outline-enabled authoring has its own policy identity.
 """
 
 from __future__ import annotations
@@ -17,6 +19,9 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from time import perf_counter_ns
 from typing import Any
+from dataclasses import replace
+from archivist.documents.book_outline import BookOutline
+from archivist.answering.book_structure_context import BookStructureSource, OUTLINE_ANSWER_POLICY_VERSION
 
 from archivist.answering.answer_run_details import (
     _retrieval_authored_generation_trace,
@@ -131,6 +136,7 @@ def run_retrieved_answer(
     integrity: object,
     progress_callback: ProgressCallback | None,
     checked_claim_callback: CheckedClaimCallback | None,
+    book_outline: BookOutline | None = None,
 ) -> AnswerModeResult:
     """Retrieve a rich dossier, then answer directly or author prose once."""
 
@@ -314,6 +320,13 @@ def run_retrieved_answer(
         retrieval_outcome.final_chunks,
         retrieval_query=resolved_turn.standalone_question,
     )
+    # Question trail, step 22: the verified outline travels beside ranked passages.
+    # It consumes no retrieval slot and never enters the direct-excerpt fallback.
+    if book_outline is not None and archivist_mode is not ArchivistMode.ESSENTIAL:
+        dossier = replace(
+            dossier,
+            book_structure=BookStructureSource(book_outline, len(dossier.units) + 1),
+        )
     finalized_by_id = {
         str(chunk.get("chunk_id") or ""): dict(chunk)
         for chunk in retrieval_outcome.final_chunks
@@ -349,7 +362,7 @@ def run_retrieved_answer(
 
     # Question trail branch: no evidence or Essential skips authoring steps 24-26,
     # uses the direct result, and rejoins at step 27. Generated modes continue below.
-    if not dossier.units:
+    if not dossier.units and dossier.book_structure is None:
         generation = _retrieval_authored_generation_trace(
             mode=archivist_mode,
             generation_called=False,
@@ -464,6 +477,7 @@ def run_retrieved_answer(
             ),
             content_outcome=authored_content_outcome,
             answer_length_target=answer_length_target,
+            with_book_structure=dossier.book_structure is not None,
         )
         answer = authored.answer if generated else direct.answer
         status = "retrieval_authored" if generated else "retrieval_authored_fallback"
@@ -495,6 +509,9 @@ def run_retrieved_answer(
     emit_progress(progress_callback, AnswerProgressStage.VALIDATING_ANSWER)
     timings["answer_validation"] = 0.0
     timings["pipeline_total"] = _elapsed_ms(pipeline_started_ns)
+    policy_version = (
+        OUTLINE_ANSWER_POLICY_VERSION if dossier.book_structure else AUTHORED_RESPONSE_POLICY_VERSION
+    )
     return AnswerModeResult(
         answer=answer,
         final_chunks=returned_chunks,
@@ -502,11 +519,20 @@ def run_retrieved_answer(
         plan=plan,
         evidence_decision=evidence_decision,
         diagnostics={
-            "rag_policy_version": AUTHORED_RESPONSE_POLICY_VERSION,
+            "rag_policy_version": policy_version,
             "planner": {"status": "not_called"},
             "generation": generation,
             "evidence_compiler": compiler_diagnostics,
             "stage_timings_ms": timings,
         },
-        answer_strategy_version=AUTHORED_RESPONSE_POLICY_VERSION,
+        answer_strategy_version=policy_version,
+        structure_sources=(
+            (dossier.book_structure,)
+            if (
+                status == "retrieval_authored"
+                and dossier.book_structure
+                and dossier.book_structure.unit_id in authored.used_unit_ids
+            )
+            else ()
+        ),
     )

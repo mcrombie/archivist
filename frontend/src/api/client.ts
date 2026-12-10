@@ -44,7 +44,7 @@ export type DevelopmentSource = {
   text: string;
 };
 
-export type PublicSource = {
+export type PublicLocatorSource = {
   kind: "public_locator";
   source_number: number;
   citation_label: string;
@@ -62,6 +62,16 @@ export type PublicSource = {
   excerpt?: string;
 };
 
+export type BookStructureSource = {
+  kind: "book_structure";
+  source_number: number;
+  citation_label: string;
+  title: string;
+  description: string;
+  excerpt?: never;
+};
+
+export type PublicSource = PublicLocatorSource | BookStructureSource;
 export type SourceReference = DevelopmentSource | PublicSource;
 export type SourceChunk = DevelopmentSource;
 
@@ -90,6 +100,8 @@ export type AppConfig = {
 export type AnswerStrategy = "rag" | "full_context";
 
 export function answerPolicyLabel(version: string | null | undefined) {
+  if (version === "manuscript-structure-v2") return "Verified book structure";
+  if (version === "retrieval-authored-outline-v1") return "Retrieval with verified book structure";
   if (version === "prepared-answer-v1") return "Prepared answer";
   if (version === "retrieval-authored-v5") return "Retrieval-authored v5";
   if (version === "retrieval-authored-v4") return "Retrieval-authored v4";
@@ -414,7 +426,7 @@ export type QuestionResponse = {
   historiographical_lens: HistoriographicalLens;
   voice: AnswerVoice;
   worldview: AnswerWorldview;
-  source_schema?: "archivist.public_sources/1";
+  source_schema?: "archivist.public_sources/1" | "archivist.public_sources/2";
   sources: SourceReference[];
   display_groups?: DisplayGroup[];
   costs?: CostSummary | null;

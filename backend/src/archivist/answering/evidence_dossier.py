@@ -3,11 +3,13 @@
 Plain language:
     Package the selected historical passages into the evidence bundle given to the answer
     writer, and interpret simple follow-up references from earlier user questions.
+    A separately verified contents outline can accompany those passages.
 
 Technical role:
     Build and serialize ordered, size-bounded RetrievalDossier records after retrieval, derive
     question requirements, and resolve narrow local follow-ups. Private dossier text must pass
-    through separate public source-disclosure rules.
+    through separate public source-disclosure rules. Optional book_structure metadata
+    is supplied by the workflow and never counted as a historical passage unit.
 
 Implementation notes:
 The dossier boundary sits *after* Archivist's shared retrieval finalizer.  It
@@ -30,6 +32,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Literal
+from archivist.answering.book_structure_context import BookStructureSource
 
 
 RETRIEVAL_DOSSIER_SCHEMA = "archivist.retrieval_dossier/1"
@@ -269,10 +272,12 @@ class RetrievalDossier:
     target_evidence_tokens: int
     hard_evidence_token_limit: int
     diagnostics: dict[str, Any]
+    book_structure: BookStructureSource | None = None
 
     def to_payload(self) -> dict[str, object]:
         return {
             "dossier_id": self.dossier_id,
+            **({"book_structure": self.book_structure.to_payload()} if self.book_structure else {}),
             "schema": self.schema,
             "question": self.question,
             "retrieval_query": self.retrieval_query,

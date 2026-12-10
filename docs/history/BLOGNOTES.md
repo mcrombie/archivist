@@ -5757,3 +5757,98 @@ no-emit checking, and whitespace checks pass. Application tests were not rerun f
 documentation-only change; these checks do not establish production behavior or paid answer quality.
 Earlier work, retained evidence, journal bytes, and the staging index were preserved. No commit,
 push, deployment, or live provider request was made.
+
+
+## 2026-12-08 - Implement the first manuscript-structure helper
+
+Added documents/chapter_inventory.py with the title parser developed during the learning
+exercise and a chapter inventory builder. It accepts manifest document records, recognizes
+the explicit Chapter N: convention, preserves titles and filenames, and sorts by chapter
+number. Duplicate numbers and invalid metadata raise errors; gaps do not turn the highest
+number into a count. This metadata operation belongs with document processing and performs
+no file access or provider calls.
+
+All 22 focused synthetic tests and Ruff checks passed. Pytest reported a cache-write permission
+warning, which did not affect test execution. A read-only check of the historical checked-in
+manifest recognized chapters 1 through 20 among its 36 document records. That observation
+does not establish the active runtime or deployed corpus inventory. The answering pipeline
+does not yet call this helper; routing structure questions to verified runtime metadata is
+the next integration step. No corpus, prompt, API, or UI behavior changed.
+
+## 2026-12-09 - Connect chapter counts to the backend answer path
+
+Implemented manuscript-structure-v1 for a closed set of direct chapter-count questions.
+The API and service share one recognizer so provider-free requests skip spending checks and
+cannot silently fall through to model generation when metadata is unusable. The service uses
+the manifest selected by answer_materials after corpus checks, then calls a pure inventory
+answer function. The existing Chapter N: helper supplies ordered chapter records; no count,
+chapter name, or archive-specific filename is hard-coded. Front matter is excluded, gaps are
+disclosed, and missing or conflicting metadata produces fixed limitation text. Failed corpus
+integrity prevents public release. Public responses contain no inventory filenames or fake
+passage citations, and diagnostics identify this local policy without a planner/model claim.
+
+The learning walkthrough explains request validation, service coordination, filesystem I/O,
+pure domain rules, and the shared result envelope. Source comments identify an alternate
+branch after question-trail step 10, returning through 28-34 without renumbering the ordinary
+RAG tutorial. Explicit manuscript/book count questions work with history; bare count forms
+match only on an initial turn. Chapter lists, general length questions, page counts, and word
+counts remain outside this implementation. Current runtime and production corpus identity
+were not established by these synthetic checks.
+
+Verification: 82 new synthetic rule/service/HTTP cases plus the earlier 22 inventory tests
+cover runtime-manifest selection, failures without paid fallback, compatible reader modes,
+public/development profiles, Complete/Progressive delivery, and ordinary-path preservation.
+The complete backend suite passed 2,018 tests with one skip and seven dependency deprecation
+warnings. It initially exposed two existing tests still using frontend/src/chat; updating
+that test-only fixture path to conversation fixed them. After a final plain-text copy adjustment
+for the existing renderer, all 106 focused tests passed. Repository-wide Python Ruff checks,
+frontend delivery tests, all 14 conversation tests, and git diff --check passed. Windows
+sandbox restrictions on pytest temporary directories and esbuild spawning required rerunning
+the offline checks outside the sandbox. No live provider calls, corpus changes, frontend code
+changes, commits, pushes, or deployment were performed.
+
+## 2026-12-09 - Connect verified contents to manuscript answers
+
+The owner authorized the proposed contents update after verifying that the local archive already
+contains its TOC but deliberately excludes it from passage retrieval. Preserve that exclusion:
+contents entries describe the book's organization; they are not historical passage evidence.
+The local metadata check matched 34 TOC entries to imported documents, including 20 numbered
+chapters. This is a local observation, not a verification of deployed code or corpus readiness.
+
+Added documents/book_outline.py to reconstruct the contents from hash-bound stored chunks,
+check paragraph coverage and overlaps, match titles to imported documents, and require complete
+ordered numbered-chapter coverage. It needs no original Markdown in the runtime bundle. Compare
+legacy punctuation encoding reversibly without rewriting stored data; reject missing or genuinely
+conflicting records. Preserve titles, order, chapter numbers, section types, and manifest/source
+identities. Ignore TOC page labels rather than treating them as verified edition pagination.
+
+The existing local count branch now consumes the verified outline as manuscript-structure-v2.
+Unavailable contents returns a local limitation with no paid fallback. Generated current RAG
+modes receive the outline alongside passage units under retrieval-authored-outline-v1; social,
+Essential excerpts, historical adapters, and Full Context retain their existing scope. The new
+input /3 and answer /2 contracts distinguish structure runs from historical grounded runs. Local
+validation enforces the support-ID type boundary; it cannot prove the prose is semantically true.
+
+Cited structural support is released as a book_structure reference after ordinary passage sources.
+Public release rechecks manifest identity and exposes a fixed description, not private filenames,
+full contents metadata, or invented page locators. Public source schema /2 identifies this new
+variant; passage-only sources retain /1. Both UI profiles open a Contents outline card on citation
+click, including answers with no passage sources. Unused outline context adds no cited reference,
+and a failed writing attempt retains the existing direct-passage fallback.
+
+Runtime identity /6 reports the optional policy capability separately from base v5. The old
+production-performance runner intentionally rejects that contract; its measurement rules and
+sealed evidence were not changed. Update the test expecting current runtime compatibility to
+assert that rejection, and update the publication identity test while preserving its checks that
+historical evaluation identity is absent. The architecture guide explains the load, verify, use,
+and disclose boundaries at question-trail steps 10, 22, and 26-34. No embeddings, canonical corpus
+artifacts, paid calls, commits, pushes, or deployments were performed for this implementation.
+
+
+Final offline verification: 2,054 backend tests passed, one skipped, with seven existing dependency
+deprecation warnings. Repository-wide Python Ruff and git diff --check passed. Frontend delivery,
+modes, onboarding (8 interaction tests), settings (12), conversation (18, including four new
+structural-reference click cases), TypeScript, and the production build passed. The final local
+metadata-only audit again matched 34 contents entries and 20 chapters; this does not replace an
+index preflight or production check. Windows sandbox temp-directory/esbuild restrictions required
+the offline test commands to run with expanded local permissions. No live provider calls occurred.

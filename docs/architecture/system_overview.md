@@ -230,8 +230,9 @@ maximum accepted history are also separate rules. Inspect each side when tracing
 
 | Path | Where it branches and how to recognize it |
 | --- | --- |
-| Current built-in RAG (`retrieval-authored-v5`) | The service calls `run_retrieved_answer` directly. Older records call it `_run_application_compiled_answer`; the historical request flag remains, but the selected policy determines the behavior. |
+| Current built-in RAG (`retrieval-authored-v5`, optionally `retrieval-authored-outline-v1`) | The service calls `run_retrieved_answer` directly. Generated manuscript answers receive a verified contents outline when available, alongside ordinary passages. Older records call the workflow `_run_application_compiled_answer`; historical adapters retain their contracts. |
 | Direct product help | Recognized early in the service and answered locally before corpus loading or spending. |
+| Chapter count (`manuscript-structure-v2`) | After step 10, count numbered chapters in the verified contents outline. Skip steps 11-27 and rejoin the result/release path at 28. No retrieval or provider call; see below. |
 | Prepared answers | An explicitly enabled service short path, not the ordinary retrieval sequence above. |
 | Narrow character conversation | A branch inside the current workflow before manuscript retrieval; its persona reply is not manuscript evidence. |
 | Progressive delivery | An alternative transport through `streamAnswer` and `api/progressive_delivery.py`, rather than a new evidence source. |
@@ -245,6 +246,112 @@ handles events. `conversation/behavior/answerDelivery.ts` holds the reader's del
 The hook updates temporary state until that terminal response.
 A browser disconnect does not cancel the answer worker; public concurrency slots remain held
 until both worker and stream finish. See [answer delivery](answer_delivery.md) for this separate trace.
+
+## Chapter-count branch
+
+This branch answers **"How many chapters does the manuscript have?"** through the same browser
+request and API routes as other questions. It uses contents entries checked against imported
+documents instead of inferring a total from a few retrieved passages. It adds no endpoint.
+
+```text
+Validated API request
+  -> answer_options: recognize a provider-free chapter-count request
+  -> web_project: coordinate the answer
+  -> answer_materials: load the runtime manifest and check corpus identity (step 10)
+       -> book_outline: reconstruct contents and verify titles/order/chapter coverage
+            -> chapter_inventory: recognize and order Chapter N: document records
+  -> manuscript_structure: prepare a count or limitation from the verification result
+  -> web_project: wrap the outcome in AnswerModeResult (step 28)
+  -> API: attach a structural reference and serialize (steps 29-30)
+  -> existing browser display (steps 31-34)
+```
+
+The division of responsibilities is a common backend pattern:
+
+- **The API boundary** validates the incoming JSON and applies request policy. The shared
+  classifier in [answer_options.py](../../backend/src/archivist/api/answer_options.py) lets both
+  interfaces skip provider spending checks. Public rate/concurrency controls and request
+  telemetry still apply. A free answer does not mean an unrestricted endpoint.
+- **The service layer** coordinates operations. [web_project.py][service] uses the manifest
+  returned by [answer_materials.py](../../backend/src/archivist/services/answer_materials.py),
+  whose path selection respects the configured runtime data root. It does not reopen a
+  hard-coded fixture. The existing loader still opens the local search collection and reads
+  prepared passages to perform integrity checks, even though this branch does not search them.
+- **The verification and answering rules** accept data and return data. Neither
+  [book_outline.py](../../backend/src/archivist/documents/book_outline.py) nor
+  [manuscript_structure.py](../../backend/src/archivist/answering/manuscript_structure.py)
+  reads files, handles HTTP, or constructs a model client. That makes their behavior testable
+  with invented records. `ChapterCountAnswer` carries the local outcome; `AnswerModeResult`
+  is the shared envelope the service returns to the API. FastAPI serializes the API dictionary
+  into JSON; Progressive delivery carries the same result in its final event.
+
+The recognizer matches a closed set of whole questions, tolerating case, spacing, and terminal
+punctuation. Explicit references to "the/this manuscript" or "the/this book" work with history.
+Bare "How many chapters are there?", "How many chapters?", and "What is the chapter count?"
+match only without history, because earlier conversation might narrow their meaning. Topic
+questions, compound requests, chapter lists, page counts, and ambiguous length questions retain
+their ordinary route. Custom projects, explicit historical policies, legacy perspectives, and
+Full Context also retain their existing dispatch.
+
+The count excludes unnumbered sections and requires a continuous chapter sequence starting at 1.
+The imported document convention is case-sensitive `Chapter N:` with a decimal number. Contents
+comparison tolerates case, typography, and a reversible legacy punctuation-encoding difference;
+stored files are never rewritten. Every contents entry must match one imported document, and
+every numbered chapter must appear exactly once in the contents. Duplicate, missing, reordered,
+or conflicting records yield an unavailable outline. The result describes the loaded archive;
+it does not independently certify every physical edition or establish its page/word totals.
+
+After this branch is selected, both success and failure return locally. Metadata problems yield
+`manuscript_structure_unavailable` with fixed explanatory text. Failed corpus integrity retains
+`corpus_integrity_failed`: public Complete returns a safe 503, and Progressive ends with an error
+frame. It never silently switches to paid RAG. Successful counts cite a `book_structure` source
+with a fixed, reader-safe description. Public references expose no filenames, hashes, full
+contents payload, or fabricated page locators. The policy is separately identified as
+`manuscript-structure-v2`, and diagnostics do not attribute the answer to a model or planner.
+
+The [synthetic tests](../../backend/tests/test_manuscript_structure.py) cover the pure rules,
+runtime-manifest selection, ordinary-path preservation, and public/development HTTP responses
+under both delivery choices. Provider and retrieval guards fail tests if this route attempts
+those operations. These checks establish local behavior, not a deployed corpus identity or
+paid answer-quality result.
+
+## How generated answers use the contents
+
+At **step 10**, the loader also calls `verify_book_outline`. It reconstructs contents paragraphs
+from chunks whose hashes match the selected runtime manifest, checks overlapping paragraphs for
+agreement, and validates the entries against that manifest's documents. Original Markdown is
+not required in a deployed bundle. The outline is bounded to 128 sections and 30,000 characters;
+an unsupported layout fails verification instead of producing guessed metadata. Tab/dot-leader
+page labels are stripped and never promoted to verified page locators.
+
+At **step 22**, `run_retrieved_answer` attaches the outline beside the passage units for generated
+modes. It consumes no retrieval slot and needs no new embedding. The contents stays in the
+retrieval skip list. The writer can therefore see the book's organization even when its selected
+passages do not include the last chapter. Social dialogue, historical adapters, Full Context,
+and direct Essential excerpts retain their existing behavior. Missing contents does not prevent
+ordinary passage-based answers; it does prevent a verified local count.
+
+At **steps 24–26**, the optional `retrieval-authored-outline-v1` contract uses input schema `/3`
+and authored-answer schema `/2`. A `structure` run must cite the outline ID; a `grounded` run must
+cite passage IDs. A title can establish a chapter's name or position, not its argument or a
+historical claim. Local validation checks these support types and resolves source numbers;
+it does not prove that the model's wording is true. Original passage-only calls retain their
+v5 schemas/prompts, and historical evaluations remain unchanged.
+
+At **steps 27–34**, cited structural evidence becomes a `book_structure` source after the
+passage sources. Public release rechecks the manifest/edition identity. Both browser profiles
+open a labeled **Contents outline** card when that citation is clicked. An unused outline is
+not listed as a cited source. A failed writing attempt falls back to ordinary direct passages
+without a structural reference. An outline-only authored answer can be released without
+inventing a passage or page locator.
+
+Public payloads containing a structural reference use `archivist.public_sources/2`; passage-only
+payloads retain `/1`. Development references still include their ordinary passage groups.
+
+The backend pattern is **load → verify → use → disclose**: file access belongs to the service,
+consistency rules belong to the document module, answering rules consume the verified result,
+and the API decides what the browser may receive. See the
+[synthetic integration checks](../../backend/tests/test_book_structure_answers.py).
 
 ## Code, runtime data, and evidence
 

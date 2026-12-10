@@ -12,8 +12,21 @@ The corpus is also the moat. Rigorous evaluation depends on knowing the source m
 
 ## Current priorities and answer surfaces
 
-The source tree now implements `retrieval-authored-v5`. Its only manuscript-answering policy change
-is adaptive answer length: the existing local `QuestionPlan` decides whether a question carries
+The optional verified-contents extension is `retrieval-authored-outline-v1`. After corpus
+preflight, reconstruct contents from manifest-bound chunks and compare its entries with imported
+documents. Generated built-in RAG modes receive section titles/order/types alongside passages;
+`structure` runs cite that outline, while `grounded` runs require historical passage IDs.
+The extension uses authored input `/3`, answer `/2`, and `retrieval-authored-outline-renderer-v1`;
+without a verified outline, ordinary passage answering retains v5. Contents remains excluded
+from passage retrieval and direct Essential excerpts. Explicit chapter-count requests use
+`manuscript-structure-v2`, locally, with no model call or paid fallback on verification failure.
+Public references disclose a closed `book_structure` description, not private paths or page
+locators. Runtime identity `/6` reports the optional capability separately from base v5; each
+answer identifies its actual policy. Do not relabel sealed v5/earlier results or relax their
+measurement runners to accept this new contract. Local tests are not live quality evidence.
+
+The base `retrieval-authored-v5` policy introduced adaptive answer length: the existing local
+`QuestionPlan` decides whether a question carries
 `BROAD_SYNTHESIS`; ordinary generated answers target 500-700 reader-visible answer tokens, while
 broad generated answers target 900-1,100. These ranges are advisory rather than local minimums:
 partial, insufficient, refused, or naturally concise answers may be shorter, and the model must

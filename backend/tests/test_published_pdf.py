@@ -200,7 +200,7 @@ def test_bundle_paths_fail_closed_if_only_one_identity_file_exists(publication):
 def test_new_publication_identity_does_not_claim_historical_evaluation(publication):
     manifest, _ = publication
     identity = public_runtime_identity(corpus_manifest_path=manifest, environment={})
-    assert identity["schema"] == "archivist.public_runtime_identity/5"
+    assert identity["schema"] == "archivist.public_runtime_identity/6"
     assert identity["frozen_candidate_commit"] is None
     assert identity["frozen_candidate_rag_policy"] is None
 

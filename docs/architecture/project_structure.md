@@ -175,6 +175,10 @@ that update it. Neither is a separate server.
 | Archive file paths and JSON reading/writing | [data_access/archive_files.py](../../backend/src/archivist/data_access/archive_files.py) |
 | Archive folder and database collection names | [data_access/archive_names.py](../../backend/src/archivist/data_access/archive_names.py) |
 | Loading, saving, and listing archive descriptions | [services/archive_details.py](../../backend/src/archivist/services/archive_details.py) |
+| Recognize and order numbered chapters in document metadata | [documents/chapter_inventory.py](../../backend/src/archivist/documents/chapter_inventory.py) |
+| Verify stored contents against imported documents | [documents/book_outline.py](../../backend/src/archivist/documents/book_outline.py), loaded by [services/answer_materials.py](../../backend/src/archivist/services/answer_materials.py) |
+| Answer a chapter-count question from the verified outline without a model | [answering/manuscript_structure.py](../../backend/src/archivist/answering/manuscript_structure.py), coordinated by [services/web_project.py](../../backend/src/archivist/services/web_project.py); [walkthrough](system_overview.md#chapter-count-branch) |
+| Give the answer writer structural evidence and release its reference | [answering/book_structure_context.py](../../backend/src/archivist/answering/book_structure_context.py), [api/structure_sources.py](../../backend/src/archivist/api/structure_sources.py) |
 | Existing local/development upload and document preparation | [services/archive_setup.py](../../backend/src/archivist/services/archive_setup.py), [documents/importers.py](../../backend/src/archivist/documents/importers.py) |
 | Embedding prepared passages into a search index | [services/search_indexing.py](../../backend/src/archivist/services/search_indexing.py) |
 | Ordinary and semantic-only archive search entry points | [services/archive_search.py](../../backend/src/archivist/services/archive_search.py) |

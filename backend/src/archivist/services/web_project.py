@@ -17,6 +17,7 @@ Technical role:
     collections; services.archive_search owns archive retrieval entry points.
     services.book_index groups the separate tools for a book's names/topics index.
     answering.retrieved_answer_workflow runs the current RAG answer steps.
+    answering.manuscript_structure answers chapter counts from checked metadata.
     services.answer_materials loads answer material and coordinates identity checks.
     Keep startup, client factories, check placement, and strategy selection here.
     API routes use api.request_models for validation and the source modules
@@ -102,6 +103,12 @@ from archivist.answering.product_help import (
     is_product_help_question,
     render_product_help_answer,
 )
+from archivist.answering.manuscript_structure import (
+    MANUSCRIPT_STRUCTURE_POLICY_VERSION,
+    answer_chapter_count,
+    is_chapter_count_question,
+)
+from archivist.answering.book_structure_context import BookStructureSource
 from archivist.answering.prepared_answers import (
     PREPARED_ANSWER_POLICY_VERSION,
     PREPARED_ANSWER_STATUS,
@@ -574,8 +581,9 @@ def answer_project_question_result(
 ) -> AnswerModeResult:
     """Answer through the selected evidence scope's pipeline.
 
-    Both strategies share this function's preflight and conversation resolution
-    and return the same result shape; they diverge only at the one dispatch below.
+    Grounded strategies share preflight and conversation resolution. A recognized
+    chapter-count request returns after preflight, before resolution or retrieval.
+    All branches return the same result shape to their API caller.
     Prepared answers are opt-in so evaluation runs keep exercising the live pipeline.
     """
     answer_run_started_ns = perf_counter_ns()
@@ -738,6 +746,66 @@ def answer_project_question_result(
         load_project_chunks=load_project_chunks,
         preflight_answer_corpus=preflight_answer_corpus,
     )
+    if (
+        application_compiled
+        and resolved_turn is None
+        and is_chapter_count_question(question, has_history=bool(history))
+    ):
+        # Question trail branch after step 10: answer_chapter_count is defined in
+        # answering/manuscript_structure.py. Use the contents outline just verified,
+        # not retrieved passages. Success AND failure return here: no paid fallback.
+        # Rejoin steps 28-30 below; ordinary RAG steps 11-27 are not needed.
+        emit_progress(progress_callback, AnswerProgressStage.GENERATING_ANSWER)
+        structure = answer_chapter_count(
+            materials.outline_check, integrity_passed=materials.integrity.passed,
+        )
+        emit_progress(progress_callback, AnswerProgressStage.VALIDATING_ANSWER)
+        result = AnswerModeResult(
+            answer=structure.answer,
+            final_chunks=[],
+            status=structure.status,
+            plan=None,
+            evidence_decision=(
+                "verified_book_outline" if structure.chapter_count is not None else "insufficient_evidence"
+            ),
+            diagnostics={
+                "rag_policy_version": "not-applicable",
+                "planner": {"status": "not_called"},
+                "generation": {
+                    "status": "not_called",
+                    "validation_result": "not_run",
+                    "content_outcome": (
+                        "valid_complete" if structure.chapter_count is not None
+                        else "insufficient_evidence"
+                    ),
+                    "structured_generation_called": False,
+                    "prompt_version": "not-applicable",
+                    "normalizer_version": MANUSCRIPT_STRUCTURE_POLICY_VERSION,
+                    "instructions_sha256": "not-applicable",
+                    "schema_sha256": "not-applicable",
+                    "generator_model": "not-applicable",
+                    "generator_reasoning_effort": "not-applicable",
+                    "generator_verbosity": "not-applicable",
+                },
+                "response_route": MANUSCRIPT_STRUCTURE_POLICY_VERSION,
+                "structure": {
+                    "chapter_count": structure.chapter_count,
+                    "reason": structure.reason,
+                    "corpus_manifest_sha256": materials.corpus_manifest_sha256,
+                },
+            },
+            answer_strategy_version=MANUSCRIPT_STRUCTURE_POLICY_VERSION,
+            resolved_question_text=question.strip(),
+            structure_sources=(
+                (BookStructureSource(materials.outline_check.outline, 1),)
+                if structure.chapter_count is not None and materials.outline_check.outline else ()
+            ),
+        )
+        return _with_stage_timings(
+            _with_archivist_mode_metadata(result, selected_mode),
+            preflight=materials.preflight_ms,
+            total=_elapsed_ms(answer_run_started_ns),
+        )
     # Question trail, step 11 of 34: Reuse an already-resolved turn, or use conversation
     # history to clarify this question when the corpus check passed. If it failed,
     # keep the original question; the answering workflow will handle that failure.
@@ -770,6 +838,7 @@ def answer_project_question_result(
             collection_handle=materials.collection,
             chunks=materials.chunks,
             corpus_trace=materials.corpus_trace,
+            book_outline=materials.outline_check.outline,
             client_factory=openai_client,
             n_results=n_results,
             archivist_mode=selected_mode,

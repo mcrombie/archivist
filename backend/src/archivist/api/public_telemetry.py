@@ -28,7 +28,7 @@ from archivist.data_access.corpus import runtime_manifest_path
 from archivist.documents.edition_locators import PUBLISHED_EDITION_ID, PUBLISHED_PDF_SHA256
 
 BASE_DIR = REPOSITORY_ROOT
-PUBLIC_RUNTIME_IDENTITY_SCHEMA = "archivist.public_runtime_identity/4"
+PUBLIC_RUNTIME_IDENTITY_SCHEMA = "archivist.public_runtime_identity/6"
 PUBLIC_REQUEST_OBSERVATION_SCHEMA = "archivist.public_request_observation/1"
 PUBLIC_EVIDENCE_RETRIEVAL_KIND = "hybrid_bm25_rrf"
 PUBLIC_EMBEDDING_MODEL = "text-embedding-3-small"
@@ -106,6 +106,8 @@ def public_runtime_identity(
         AUTHORED_RESPONSE_POLICY_VERSION,
         AUTHORED_RESPONSE_SETTINGS,
     )
+    from archivist.answering.book_structure_context import OUTLINE_ANSWER_POLICY_VERSION
+    from archivist.answering.manuscript_structure import MANUSCRIPT_STRUCTURE_POLICY_VERSION
 
     manifest_path = corpus_manifest_path or runtime_manifest_path()
     gold_provenance_path = provenance_path or BASE_DIR / "fixtures" / "gold_set.provenance.json"
@@ -136,10 +138,14 @@ def public_runtime_identity(
         raise PublicTelemetryIdentityError("frozen candidate identity is invalid")
 
     return {
-        "schema": "archivist.public_runtime_identity/5" if published else PUBLIC_RUNTIME_IDENTITY_SCHEMA,
+        "schema": PUBLIC_RUNTIME_IDENTITY_SCHEMA,
         "deployment_commit": validated_deployment_commit(environment),
         "process_epoch": PROCESS_EPOCH,
         "answer_policy_version": AUTHORED_RESPONSE_POLICY_VERSION,
+        # Capability, not proof of available contents. Each answer reports the
+        # policy it actually used after verifying its selected runtime materials.
+        "optional_book_structure_policy_version": OUTLINE_ANSWER_POLICY_VERSION,
+        "chapter_count_policy_version": MANUSCRIPT_STRUCTURE_POLICY_VERSION,
         "evidence_retrieval_kind": PUBLIC_EVIDENCE_RETRIEVAL_KIND,
         "embedding_model": PUBLIC_EMBEDDING_MODEL,
         "generated_prose_model": AUTHORED_RESPONSE_SETTINGS.model,

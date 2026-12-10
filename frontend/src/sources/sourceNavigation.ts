@@ -8,7 +8,7 @@
 import type { PublicSource, SourceChunk, SourceReference } from "../api/client";
 
 export function isPublicSource(source: SourceReference): source is PublicSource {
-  return "kind" in source && source.kind === "public_locator";
+  return "kind" in source && (source.kind === "public_locator" || source.kind === "book_structure");
 }
 
 export function sourceAnchor(source: SourceChunk) {

@@ -12,6 +12,7 @@ Technical role:
 """
 
 from __future__ import annotations
+from archivist.api.structure_sources import attach_structure_sources
 
 import logging
 from typing import Annotated
@@ -303,6 +304,7 @@ def _run_development_question(
             worldview=request.worldview,
             application_compiled=application_compiled,
             answer_status=answer_result.status,
+            answer_strategy_version=getattr(answer_result, "answer_strategy_version", None),
         )
         # Question trail, steps 29-30 (development): source_payload below is defined in
         # backend/src/archivist/api/development_sources.py. This response may expose full
@@ -344,7 +346,7 @@ def _run_development_question(
             "voice": request.voice.value,
             "worldview": request.worldview.value,
             "perspective": request.perspective.value if request.perspective is not None else None,
-            **source_payload(chunks),
+            **attach_structure_sources(source_payload(chunks), answer_result),
             "costs": costs,
         }
     except CostLimitExceeded as exc:

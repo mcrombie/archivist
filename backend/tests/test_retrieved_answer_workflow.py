@@ -48,6 +48,7 @@ def _run(
     mode=ArchivistMode.PROFESSIONAL,
     passed=True,
     stages=None,
+    book_outline=None,
 ):
     return workflow.run_retrieved_answer(
         original_question=question,
@@ -64,6 +65,7 @@ def _run(
         integrity=SimpleNamespace(passed=passed),
         progress_callback=stages.append if stages is not None else None,
         checked_claim_callback=None,
+        book_outline=book_outline,
     )
 
 

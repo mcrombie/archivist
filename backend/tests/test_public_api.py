@@ -310,6 +310,8 @@ def test_public_version_is_closed_text_free_and_bound_to_frozen_candidate(monkey
         "deployment_commit",
         "process_epoch",
         "answer_policy_version",
+        "optional_book_structure_policy_version",
+        "chapter_count_policy_version",
         "evidence_retrieval_kind",
         "embedding_model",
         "generated_prose_model",
@@ -319,10 +321,12 @@ def test_public_version_is_closed_text_free_and_bound_to_frozen_candidate(monkey
         "public_rag_request_cost_ceiling_version",
         "public_rag_request_cost_ceiling_nano_usd",
     }
-    assert payload["schema"] == "archivist.public_runtime_identity/4"
+    assert payload["schema"] == "archivist.public_runtime_identity/6"
     assert payload["deployment_commit"] == "b" * 40
     assert payload["process_epoch"] == web_api.PROCESS_EPOCH
     assert payload["answer_policy_version"] == "retrieval-authored-v5"
+    assert payload["optional_book_structure_policy_version"] == "retrieval-authored-outline-v1"
+    assert payload["chapter_count_policy_version"] == "manuscript-structure-v2"
     assert payload["evidence_retrieval_kind"] == "hybrid_bm25_rrf"
     assert payload["embedding_model"] == "text-embedding-3-small"
     assert payload["generated_prose_model"] == "gpt-5.6-sol"

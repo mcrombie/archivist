@@ -19,7 +19,12 @@ from archivist.answering.authored_response import authored_response_prompt_metad
 from archivist.answering.character_conversation import character_conversation_prompt_metadata
 from archivist.answering.prepared_answers import PREPARED_ANSWER_STATUS, prepared_answer_for
 from archivist.answering.product_help import is_product_help_question
+from archivist.answering.manuscript_structure import (
+    MANUSCRIPT_STRUCTURE_STATUSES,
+    is_chapter_count_question,
+)
 from archivist.answering.rag_pipeline import AnswerStrategy
+from archivist.answering.book_structure_context import OUTLINE_ANSWER_POLICY_VERSION
 from archivist.api.request_models import (
     _APPLICATION_COMPILED_MODES,
     DevelopmentRagPolicyVersion,
@@ -98,9 +103,19 @@ def _is_provider_free_request(
     *,
     project_id: str = "current",
 ) -> bool:
-    """Requests answered from application-owned text skip every spend gate."""
+    """Recognized local answers skip spend gates, including unavailable inventory answers."""
 
-    return _is_application_product_help_request(
+    structure_request = (
+        project_id == "current"
+        and _uses_application_compiled_answer(
+            archivist_mode=request.archivist_mode,
+            answer_strategy=request.answer_strategy,
+            legacy_perspective=getattr(request, "perspective", None) is not None,
+            rag_policy_version=getattr(request, "rag_policy_version", None),
+        )
+        and is_chapter_count_question(request.question, has_history=bool(request.history))
+    )
+    return structure_request or _is_application_product_help_request(
         request,
         project_id=project_id,
     ) or _is_application_prepared_answer_request(request, project_id=project_id)
@@ -114,11 +129,15 @@ def _answer_mode_metadata(
     worldview: Worldview,
     application_compiled: bool,
     answer_status: str | None = None,
+    answer_strategy_version: str | None = None,
 ) -> dict[str, object]:
     """Bind compatibility metadata to the exact authored prompt in use."""
 
     metadata = dict(archivist_mode_metadata(archivist_mode))
-    if application_compiled and answer_status in {"product_help", PREPARED_ANSWER_STATUS}:
+    if application_compiled and answer_status in {
+        "product_help", PREPARED_ANSWER_STATUS, *MANUSCRIPT_STRUCTURE_STATUSES,
+        "corpus_integrity_failed",
+    }:
         metadata.update(
             {
                 "prose_renderer_version": None,
@@ -155,6 +174,7 @@ def _answer_mode_metadata(
             historiographical_lens=historiographical_lens,
             voice=voice,
             worldview=worldview,
+            with_book_structure=answer_strategy_version == OUTLINE_ANSWER_POLICY_VERSION,
         )
         metadata.update(
             {

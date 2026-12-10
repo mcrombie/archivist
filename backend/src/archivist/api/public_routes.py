@@ -73,6 +73,7 @@ from archivist.api.public_telemetry import (
 from archivist.api.request_models import PublicQuestionRequest
 from archivist.config.exposure_profile import ExposureProfile, ExposureSettings
 from archivist.data_access.corpus import runtime_manifest_path
+from archivist.api.structure_sources import attach_structure_sources
 from archivist.data_access.costs import (
     PUBLIC_RAG_REQUEST_COST_CEILING_NANO_USD,
     CostLimitExceeded,
@@ -402,6 +403,9 @@ def _run_public_question(
                 **answer_kwargs,
             )
             emit_progress(progress_callback, AnswerProgressStage.CHECKING_RELEASE)
+            if answer_result.status == "corpus_integrity_failed":
+                # Free answers still depend on trustworthy archive identity.
+                raise PublicSourceError("archive failed the public release gate")
             if answer_result.final_chunks:
                 # A prepared answer still cites manuscript passages, so it passes the
                 # same quotation boundary and locator checks as a generated answer.
@@ -499,13 +503,20 @@ def _run_public_question(
                     raise PublicSourceError("answer exceeded the public quotation boundary")
                 # Question trail, step 29 of 34 call: public_source_payload is defined in
                 # backend/src/archivist/api/public_sources.py. Build restricted references.
-                sources = public_source_payload(
-                    answer_result.answer,
-                    answer_result.final_chunks,
-                    locator_path=settings.locator_artifact,
-                    manifest_path=runtime_manifest_path(settings.data_root),
+                sources = (
+                    {"source_schema": PUBLIC_SOURCE_SCHEMA, "sources": []}
+                    if not answer_result.final_chunks and getattr(answer_result, "structure_sources", ())
+                    else public_source_payload(
+                        answer_result.answer,
+                        answer_result.final_chunks,
+                        locator_path=settings.locator_artifact,
+                        manifest_path=runtime_manifest_path(settings.data_root),
+                    )
                 )
 
+        sources = attach_structure_sources(
+            sources, answer_result, manifest_path=runtime_manifest_path(settings.data_root),
+        )
         mode_metadata = _answer_mode_metadata(
             archivist_mode=request.archivist_mode,
             historiographical_lens=request.historiographical_lens,
@@ -513,6 +524,7 @@ def _run_public_question(
             worldview=request.worldview,
             application_compiled=application_compiled,
             answer_status=answer_result.status,
+            answer_strategy_version=getattr(answer_result, "answer_strategy_version", None),
         )
         # Question trail, step 30 of 34 return: assemble the public response dictionary.
         # Complete delivery returns through public_question to FastAPI's JSON serializer;

@@ -1,5 +1,5 @@
 /**
- * Plain language: Display the edition references and optional excerpts supplied to a public reader.
+ * Plain language: Display passage locations or a clearly labeled book-structure reference.
  *
  * Technical role: Render PublicSource records with turn-scoped anchors and citation-copy buttons.
  * The backend decides which locations and excerpts may be disclosed.
@@ -18,12 +18,14 @@ export function PublicSourcesPanel({
   sources: PublicSource[];
   sourceScopeId: string;
 }) {
+  const hasStructure = sources.some((source) => source.kind === "book_structure");
+  const editionSource = sources.find((source) => source.kind === "public_locator");
   return (
-    <section className="sources-block public-sources-block" id={sourceScopeId}>
+    <section className="sources-block public-sources-block" id={`${sourceScopeId}-references`}>
       <div className="panel-title">
-        <h2>Edition references</h2>
+        <h2>{hasStructure ? "Source references" : "Edition references"}</h2>
         <span>
-          {sources[0]?.edition.name ?? "Edition references"} · {sources.length} {sources.length === 1 ? "source" : "sources"}
+          {editionSource?.edition.name ?? "Verified book structure"} · {sources.length} {sources.length === 1 ? "source" : "sources"}
         </span>
       </div>
       <div className="source-stack">
@@ -36,11 +38,13 @@ export function PublicSourcesPanel({
           >
             <summary>
               <strong>{source.title}</strong>
-              <span>Source {source.source_number} · {source.locator.label}</span>
+              <span>Source {source.source_number} · {source.kind === "book_structure" ? "Contents outline" : source.locator.label}</span>
             </summary>
             <div className="source-card-body">
-              <p className="public-edition-label">{source.edition.name}</p>
-              {source.excerpt ? (
+              {source.kind === "public_locator" && <p className="public-edition-label">{source.edition.name}</p>}
+              {source.kind === "book_structure" ? (
+                <p>{source.description}</p>
+              ) : source.excerpt ? (
                 <blockquote>{source.excerpt}</blockquote>
               ) : (
                 <p className="public-source-location-only">
@@ -53,7 +57,7 @@ export function PublicSourcesPanel({
                 onClick={() => navigator.clipboard.writeText(source.citation_label)}
               >
                 <Copy size={14} />
-                Copy edition reference
+                {source.kind === "book_structure" ? "Copy structure reference" : "Copy edition reference"}
               </button>
             </div>
           </details>

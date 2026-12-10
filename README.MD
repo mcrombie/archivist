@@ -10,6 +10,15 @@ does not establish which code or corpus is currently running in production.
 
 Public demo address: [Archivist](https://archivist.mcrombie.com).
 
+The current built-in RAG interface checks the stored table of contents against imported
+documents. That verified outline supplies chapter titles, order, and section types to generated
+manuscript answers. A narrow set of chapter-count questions, such as **"How many chapters does
+the manuscript have?"**, uses the same outline without a model call. Structural citations open
+a **Contents outline** reference; historical claims still require passage evidence. The contents
+remains excluded from ordinary passage search. Page totals and word counts are not established.
+See the
+[chapter-count backend walkthrough](docs/architecture/system_overview.md#chapter-count-branch).
+
 ## Start here
 
 - [Documentation index](docs/README.md): choose current guidance, a proposal, or a historical record.

@@ -323,3 +323,39 @@ test("ordinary progressive HTTP failures do not fall back to another answer requ
   assert.equal(notices.length, 0);
   assert.ok(host.querySelector(".turn-error"));
 });
+
+for (const publicDemo of [true, false]) {
+  for (const withPassage of [true, false]) {
+    test(`contents citations open a separate reference (${publicDemo ? "public" : "development"}, ${withPassage ? "mixed" : "outline only"})`, async () => {
+      await mount({ publicDemo });
+      const request = await submit("Describe the book's organization");
+      const structure = { kind: "book_structure", source_number: withPassage ? 2 : 1,
+        title: "Book structure", citation_label: "Verified contents outline of the loaded archive",
+        description: "Section titles, order, and chapter count; not historical claims or page counts." };
+      const passage = publicDemo
+        ? { kind: "public_locator", source_number: 1, title: "Synthetic chapter",
+            citation_label: "Synthetic edition, p. 4", edition: { id: "test", name: "Synthetic edition", locator_kind: "page" },
+            locator: { start: "4", end: "4", label: "p. 4" } }
+        : { source_number: 1, citation_label: "Synthetic chapter", document: "synthetic.md",
+            chapter_title: "Synthetic chapter", chunk_id: "synthetic-1", chunk_ids: ["synthetic-1"], text: "Invented passage." };
+      await complete(request, {
+        answer: `The contents lists three chapters [Source ${structure.source_number}].`,
+        answer_status: "retrieval_authored", answer_strategy_version: "retrieval-authored-outline-v1",
+        sources: withPassage ? [passage, structure] : [structure],
+        display_groups: withPassage && !publicDemo
+          ? [{ source_numbers: [1], text: "Invented passage.", citation_labels: ["Synthetic chapter"] }] : []
+      });
+      assert.match(host.textContent, /Contents outline/);
+      assert.match(host.textContent, /not historical claims or page counts/);
+      assert.match(host.textContent, withPassage ? /2 references/ : /1 reference/);
+      await click(".inline-citation");
+      const anchor = element(".inline-citation").getAttribute("aria-controls");
+      const card = document.getElementById(anchor);
+      assert.ok(card.open);
+      assert.match(card.textContent, /Book structure/);
+      assert.ok(card.parentElement.closest("details").open);
+      const ids = [...host.querySelectorAll("[id]")].map((node) => node.id);
+      assert.equal(new Set(ids).size, ids.length, "source anchors are unique within the answer");
+    });
+  }
+}

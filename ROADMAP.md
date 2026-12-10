@@ -28,7 +28,7 @@ encountered while reading or modifying the code, rather than splitting a file ju
 large. The migration has completed offline review, including current-versus-historical
 source identity checks. Committing and deployment remain separate actions.
 
-### Queued learning exercise: manuscript structure knowledge
+### Implemented locally: verified contents and chapter-count answers
 
 Requested by the owner on 2026-12-03 for a later guided exercise, after the current question
 trace. Start by deriving a verified chapter list and count from the archive's document
@@ -36,10 +36,30 @@ metadata, distinguishing numbered chapters from front/back matter. Then trace ho
 about the book's structure should reach those facts instead of relying on a few retrieved
 passages. Agree on the scope before adding word counts or edition-specific page counts.
 
-Keep this educational: have the owner design and implement small steps with explanations and
-focused offline tests using synthetic archives. Calculate facts from the selected archive;
-do not hard-code this manuscript's 20 chapters. Resume when the owner is ready. This entry
-records the future exercise; implementation has not started.
+The first implementation is `documents/chapter_inventory.py`: parse the explicit `Chapter N:`
+title convention and build numerically ordered chapter records from a supplied document
+inventory. Preserve titles and filenames, reject duplicate numbers or invalid metadata, and
+count the returned records rather than the highest chapter number. Synthetic tests cover these
+rules; no manuscript-specific count is hard-coded.
+
+The current `manuscript-structure-v2` count branch requires a verified contents outline.
+`documents/book_outline.py` reconstructs the stored contents from manifest-bound chunks and
+checks its titles, ordering, and numbered-chapter coverage against imported documents. Generated
+RAG modes receive that outline alongside passages under `retrieval-authored-outline-v1`, with
+typed structural citations and a separate reader reference. Ordinary retrieval exclusions stay
+unchanged; no re-embedding is required. Missing or inconsistent contents yields an unavailable
+local count, while ordinary RAG can still use its passage-only path. Public/development and
+Complete/Progressive deliveries share these rules. Synthetic checks establish local behavior,
+not deployed corpus identity or live answer quality. See the
+[backend walkthrough](docs/architecture/system_overview.md#chapter-count-branch).
+
+Next, review the change and verify the selected runtime before deployment. Then, with separately
+authorized live calls, check counts, chapter titles/order, mixed historical/structural questions,
+and page-count abstention. Chapter lists can use the generated path; Essential still returns
+passage excerpts except for explicit local count requests. Broader deterministic routing, word
+counts, and edition-specific page counts remain outside this step.
+Learning sessions focus on design decisions, integration, and verification, with routine
+implementation delegated to the agent when requested.
 
 ## What the checkout currently implements
 

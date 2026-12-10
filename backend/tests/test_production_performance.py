@@ -605,7 +605,7 @@ def test_prepare_rejects_noncanonical_gold_path_before_client_construction(
         runner.prepare(args)
 
 
-def test_session_preflight_uses_real_public_health_and_version_contract(tmp_path, monkeypatch):
+def test_historical_session_rejects_current_outline_capability_contract(tmp_path, monkeypatch):
     manifest, _items = _prepared()
     monkeypatch.setenv("ARCHIVIST_DEPLOY_COMMIT", COMMIT)
     monkeypatch.setenv("ARCHIVIST_USAGE_DB", str(tmp_path / "usage.sqlite3"))
@@ -624,15 +624,13 @@ def test_session_preflight_uses_real_public_health_and_version_contract(tmp_path
         locator_artifact=LOCATORS,
     )
 
-    session = runner._establish_session(
-        client=TestClient(web_api.create_app(settings)),
-        manifest=manifest,
-    )
-
-    assert session["deployment_commit"] == COMMIT
-    assert session["process_epoch"] == web_api.PROCESS_EPOCH
-    assert len(session["health_observations"]) == 2
-    assert session["paid_warmup_calls"] == 0
+    # A new answer contract must not silently run as the older declared cohort.
+    # The historical runner and its accepted identity schemas remain unchanged.
+    with pytest.raises(protocol.ProductionPerformanceError, match="unsupported identity contract"):
+        runner._establish_session(
+            client=TestClient(web_api.create_app(settings)),
+            manifest=manifest,
+        )
 
 
 def test_completed_resume_constructs_no_client_and_makes_no_replacement(tmp_path, monkeypatch):

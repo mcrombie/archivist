@@ -20,10 +20,10 @@ import json
 from archivist.answering.authored_response import (
     AUTHORED_ANSWER_LENGTH_POLICY_VERSION,
     AUTHORED_RESPONSE_POLICY_VERSION,
-    AUTHORED_RESPONSE_RENDERER_VERSION,
     AUTHORED_RESPONSE_SETTINGS,
     AuthoredAnswerLengthTarget,
     AuthoredResponse,
+    OutlineAuthoredResponse,
     authored_response_prompt_metadata,
 )
 from archivist.answering.character_conversation import (
@@ -35,6 +35,7 @@ from archivist.answering.character_conversation import (
 from archivist.answering.prepared_answers import PREPARED_ANSWER_POLICY_VERSION
 from archivist.answering.product_help import PRODUCT_HELP_POLICY_VERSION, PRODUCT_HELP_RENDERER_VERSION
 from archivist.answering.provider_errors import INSUFFICIENT_QUOTA_CODE
+from archivist.answering.book_structure_context import OUTLINE_ANSWER_POLICY_VERSION
 from archivist.modes.archivist_modes import ArchivistMode
 from archivist.modes.perspectives import AnswerVoice, HistoriographicalLens, Worldview
 
@@ -50,6 +51,7 @@ def _retrieval_authored_generation_trace(
     fallback_code: str | None = None,
     content_outcome: str | None = None,
     answer_length_target: AuthoredAnswerLengthTarget | None = None,
+    with_book_structure: bool = False,
 ) -> dict[str, object]:
     length_trace: dict[str, object] = {
         "answer_length_policy_version": (
@@ -105,7 +107,9 @@ def _retrieval_authored_generation_trace(
             "repair_applied": False,
             "repair_codes": [],
             "prompt_version": "not-applicable",
-            "normalizer_version": AUTHORED_RESPONSE_POLICY_VERSION,
+            "normalizer_version": (
+                OUTLINE_ANSWER_POLICY_VERSION if with_book_structure else AUTHORED_RESPONSE_POLICY_VERSION
+            ),
             "instructions_sha256": "not-applicable",
             "schema_sha256": "not-applicable",
             "generator_model": "not-applicable",
@@ -121,10 +125,11 @@ def _retrieval_authored_generation_trace(
         historiographical_lens=historiographical_lens,
         voice=voice,
         worldview=worldview,
+        with_book_structure=with_book_structure,
     )
     schema_sha256 = hashlib.sha256(
         json.dumps(
-            AuthoredResponse.model_json_schema(),
+            (OutlineAuthoredResponse if with_book_structure else AuthoredResponse).model_json_schema(),
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
@@ -136,8 +141,8 @@ def _retrieval_authored_generation_trace(
         "content_outcome": content_outcome if generation_valid else None,
         "repair_applied": False,
         "repair_codes": [],
-        "prompt_version": AUTHORED_RESPONSE_RENDERER_VERSION,
-        "normalizer_version": AUTHORED_RESPONSE_POLICY_VERSION,
+        "prompt_version": metadata["authored_response_renderer_version"],
+        "normalizer_version": OUTLINE_ANSWER_POLICY_VERSION if with_book_structure else AUTHORED_RESPONSE_POLICY_VERSION,
         "instructions_sha256": metadata["authored_response_prompt_sha256"],
         "schema_sha256": schema_sha256,
         "generator_model": AUTHORED_RESPONSE_SETTINGS.model,

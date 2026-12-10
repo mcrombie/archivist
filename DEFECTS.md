@@ -2154,3 +2154,54 @@ effective cohort ceiling (the $7 owner cap less ambiguity reserves), while the
 monthly budget and exact per-call projection continue to enforce the remaining
 balance. H036 retained only its immutable intent, so resumption does not replay
 or replace a provider attempt.
+
+## [2026-12-09] Add a bounded inventory path for chapter counts
+Phase/Brief: Manuscript-structure learning exercise; current product behavior.
+Symptom: A reader's question about manuscript length received a passage-based answer that
+could identify only a minimum chapter number, rather than consult a complete document inventory.
+Cause: other / specification gap. Retrieval selects relevant passages; it is not a chapter census.
+Resolution and verification: Add the separately identified manuscript-structure-v1 branch for
+closed, explicit chapter-count questions in the built-in current RAG interface. Count recognized
+Chapter N: document records after runtime corpus checks, excluding unnumbered sections. Reject
+inconsistent metadata and disclose numbering gaps; an unavailable count never falls through to
+paid generation. Bare count questions match only without history; explicit manuscript/book forms
+may match with history. Lists, page/word counts, ambiguous length questions, custom archives,
+historical policies, and Full Context retain their existing behavior. Synthetic unit/service/HTTP
+checks cover both delivery modes, no-provider behavior, failure handling, and public disclosure.
+This is new product behavior, not a change to a measurement contract or sealed cohort. The actual
+runtime/deployed inventory remains to be verified separately.
+
+The full offline suite also exposed two pre-existing homepage-planning tests using the retired
+frontend/src/chat/openingQuestions.json path. Update that test-only reference to conversation/;
+no homepage question or planning behavior changes.
+
+## [2026-12-09] Supply verified contents separately from passage retrieval
+Phase/Brief: Manuscript-structure learning exercise; follow-on implementation.
+Symptom: The archived contents exists, but exclusion from passage retrieval leaves the writer
+without a dependable view of chapter names, order, and count. The earlier inventory-only count
+could not establish agreement with the actual contents.
+Cause: other / specification gap. A retrieval exclusion was being treated as a context boundary.
+Resolution: Reconstruct an outline from manifest-bound TOC chunks after corpus preflight, verify
+paragraph/hash agreement and title/chapter coverage, and share it between manuscript-structure-v2
+counts and retrieval-authored-outline-v1 generated RAG answers. Preserve the retrieval exclusion.
+The verifier handles reversible legacy punctuation decoding only for comparison; no stored text
+is rewritten. Missing, conflicting, unsupported, or wrong-identity contents never becomes an
+inferred outline. No retrieval slots or new embeddings are used for structure.
+Contract change: Optional authored input /3 and output /2 add structure runs whose support IDs
+cannot substitute for historical passage IDs. Public structural references use source schema /2;
+passage-only payloads retain /1. Runtime identity /6 reports the optional capability separately
+from the base v5 policy. Old measurement runners intentionally reject the new identity contract;
+their schemas, cohorts, artifacts, and results remain unchanged. Typed support checks establish
+reference compatibility, not semantic entailment. Page/word totals are not supplied.
+Verification: Synthetic rule, service, workflow, HTTP, and browser tests cover local counts,
+outline-only and mixed generated sources, both deliveries, rejected support types, manifest
+binding, unavailable outlines, and passage fallback. No live model quality result is claimed.
+
+
+Final offline verification: 2,054 backend tests passed, one skipped, with seven existing dependency
+deprecation warnings. Repository-wide Python Ruff and git diff --check passed. Frontend delivery,
+modes, onboarding (8 interaction tests), settings (12), conversation (18, including four new
+structural-reference click cases), TypeScript, and the production build passed. The final local
+metadata-only audit again matched 34 contents entries and 20 chapters; this does not replace an
+index preflight or production check. Windows sandbox temp-directory/esbuild restrictions required
+the offline test commands to run with expanded local permissions. No live provider calls occurred.

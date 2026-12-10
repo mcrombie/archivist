@@ -170,11 +170,13 @@ After restart:
 
 1. `GET /api/live` returns `200` with `{"status":"live"}`.
 2. `GET /api/health` returns `200` with `{"status":"ready"}`.
-3. `GET /api/version` reports schema `archivist.public_runtime_identity/4`, a non-null
+3. `GET /api/version` for this checkout reports schema `archivist.public_runtime_identity/6`, a non-null
    `deployment_commit` equal to the exact commit deployed by Render, one `process_epoch`,
    `answer_policy_version=retrieval-authored-v5`, `evidence_retrieval_kind=hybrid_bm25_rrf`,
    `embedding_model=text-embedding-3-small`, `generated_prose_model=gpt-5.6-sol`, the corpus-
-   manifest SHA-256, the frozen-candidate identity,
+   manifest SHA-256, the frozen-candidate identity (null for the new publication),
+   `optional_book_structure_policy_version=retrieval-authored-outline-v1`,
+   `chapter_count_policy_version=manuscript-structure-v2`,
    `public-rag-request-ceiling-v1`, and `2000000000` nano-USD (`$2.00`) as the public RAG request
    ceiling. A missing or malformed `RENDER_GIT_COMMIT` is not acceptable for a measurement release;
    Render's value is authoritative and cannot be masked by the local/test override.
@@ -191,7 +193,7 @@ After restart:
 
 Do not connect Cromblog until all eleven checks pass on the deployed URL.
 
-Current manuscript generation keeps the same Sol model, strict
+Passage-only manuscript generation keeps the same Sol model, strict
 `archivist.retrieval_authored_answer/1` Structured Output, shared client, and no-retry rule. Input
 schema `archivist.authored_response_input/2` carries the adaptive profile selected by the existing
 `QuestionPlan`: ordinary turns target 500-700 visible answer tokens with a 1,800-token API ceiling;
@@ -201,6 +203,15 @@ embedding is capped at eight seconds and authoring at thirty. Internal text-free
 distinguish timeout, transport failure, provider exception or refusal, structured-output rejection,
 and local contract/render validation; the reader still receives only the generic Essential-
 fallback notice.
+
+When the loaded archive contains verifiable contents, generated RAG answers instead use
+`retrieval-authored-outline-v1`, authored input `/3`, and answer `/2`. This adds bounded structural
+context and typed structural citations without changing the model, deadline, retry, or spending
+controls. A count request uses the local `manuscript-structure-v2` route and cites **Contents
+outline**. The capability field in `/api/version` does not prove contents availability: verify
+the selected runtime manifest/chunks and the response's actual `answer_strategy_version`.
+Old measurement runners intentionally reject the new identity contract; use a separately
+declared cohort for new quality or performance claims. No historical records are upgraded.
 
 Also confirm without sending another request that the composer summary says **Settings**, the
 active **Perspective** appears above the input, and any facet or appearance override changes the

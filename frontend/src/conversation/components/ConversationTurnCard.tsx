@@ -79,12 +79,13 @@ export function ConversationTurnCard({
 }) {
   const headingId = `turn-${turn.id}-question`;
   const sourceScopeId = `turn-${turn.id}-sources`;
+  const structureSources = turn.sources.filter(isPublicSource).filter((source) => source.kind === "book_structure");
   const sourceCount = publicDemo
     ? turn.sources.length
     : turn.displayGroups.reduce(
         (count, group) => count + group.source_numbers.length,
         0
-      );
+      ) + structureSources.length;
   const facetSummary = answerFacetSummary(turn.facets);
   const modeSummary = archivistModeSummary(turn.archivistMode, turn.facets);
   const customMode = modeHasOverrides(turn.archivistMode, turn.facets);
@@ -356,7 +357,7 @@ export function ConversationTurnCard({
                       <span>
                         <BookOpen size={15} aria-hidden="true" />
                         <strong>Sources</strong>
-                        <small>{sourceCount} {sourceCount === 1 ? "passage" : "passages"}</small>
+                        <small>{sourceCount} {structureSources.length ? (sourceCount === 1 ? "reference" : "references") : (sourceCount === 1 ? "passage" : "passages")}</small>
                       </span>
                       <ChevronDown size={15} aria-hidden="true" />
                     </summary>
@@ -368,11 +369,18 @@ export function ConversationTurnCard({
                         sourceScopeId={sourceScopeId}
                       />
                     ) : (
-                      <GroupedSourcesPanel
-                        title="Manuscript sources"
-                        groups={turn.displayGroups}
-                        sourceScopeId={sourceScopeId}
-                      />
+                      <>
+                        {turn.displayGroups.length > 0 && (
+                          <GroupedSourcesPanel
+                            title="Manuscript sources"
+                            groups={turn.displayGroups}
+                            sourceScopeId={sourceScopeId}
+                          />
+                        )}
+                        {structureSources.length > 0 && (
+                          <PublicSourcesPanel sources={structureSources} sourceScopeId={sourceScopeId} />
+                        )}
+                      </>
                     )}
                   </details>
                 </div>

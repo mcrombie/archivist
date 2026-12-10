@@ -10,6 +10,8 @@ Technical role:
     The model may plan searches and phrase an answer. Local code owns routing,
     trusted anchors, corpus scans, source admission, schema validation, citation
     validation, rendering, tracing, and retry limits.
+    Shared result diagnostics also identify metadata-only answers without assigning
+    them a historical query planner or generation prompt.
 """
 
 from __future__ import annotations
@@ -25,6 +27,8 @@ from enum import StrEnum
 from time import perf_counter_ns
 from typing import Any
 
+from archivist.answering.manuscript_structure import MANUSCRIPT_STRUCTURE_POLICY_VERSION
+from archivist.answering.book_structure_context import BookStructureSource, OUTLINE_ANSWER_POLICY_VERSION
 from archivist.answering.answer_progress import (
     AnswerProgressStage,
     CheckedClaimCallback,
@@ -779,6 +783,7 @@ class AnswerModeResult:
     # result keeps deriving the resolved question from its own original facet so
     # the two strategies cannot disagree about the same value.
     resolved_question_text: str | None = None
+    structure_sources: tuple[BookStructureSource, ...] = ()
 
     @property
     def resolved_question(self) -> str:
@@ -911,9 +916,21 @@ def answer_run_diagnostics(result: AnswerModeResult) -> dict[str, Any]:
             "generator_reasoning_effort": GENERATOR_SETTINGS.reasoning_effort,
             "generator_verbosity": GENERATOR_SETTINGS.verbosity,
         }
+    elif strategy_cohort["answer_strategy_version"] == MANUSCRIPT_STRUCTURE_POLICY_VERSION:
+        # This answer used document metadata, not the historical planner/prompt.
+        cohort = {
+            **strategy_cohort,
+            **dict.fromkeys((
+                "rag_policy_version", "query_planner_prompt_version", "coverage_prompt_version",
+                "coverage_instructions_sha256", "coverage_schema_sha256", "generator_model",
+                "generator_reasoning_effort", "generator_verbosity",
+            ), NOT_APPLICABLE_COHORT_VALUE),
+            "normalizer_version": strategy_cohort["answer_strategy_version"],
+        }
     elif strategy_cohort["answer_strategy_version"] in {
         APPLICATION_COMPILED_POLICY_VERSION,
         AUTHORED_RESPONSE_POLICY_VERSION,
+        OUTLINE_ANSWER_POLICY_VERSION,
     }:
         active_product_policy = strategy_cohort["answer_strategy_version"]
         cohort = {
